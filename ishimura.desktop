@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=ISHIMURA Protocol
+Comment=Discipline & Objective Tracking System
+Exec=google-chrome --app=file:///home/noa/Documents/ISHIMURA/dist/index.html
+Icon=utilities-terminal
+Terminal=false
+Categories=Utility;Office;
+StartupWMClass=google-chrome
