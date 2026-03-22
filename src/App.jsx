@@ -19,10 +19,10 @@ import StatsView from './components/Views/StatsView';
 import BenchView from './components/Views/BenchView';
 import ArchiveView from './components/Views/ArchiveView';
 import PreferencesView from './components/Views/PreferencesView';
+import ProjectEditor from './components/Views/ProjectEditor';
 import Modal from './components/Modals/Modal';
 import ConfirmModal from './components/Modals/ConfirmModal';
 import AlertModal from './components/Modals/AlertModal';
-import ProjectEditor from './components/ProjectEditor';
 
 // --- CONSTANTS ---
 const STATUSES = [
@@ -604,22 +604,16 @@ const App = () => {
             )}
             <div className="fixed inset-0 z-[50] pointer-events-none select-none crt-overlay"></div>
 
-            {editingProject && window.ProjectEditor && (
+            {editingProject && (
                 <ProjectEditor
-                    project={editingProject}
-                    onSave={(updatedProject) => {
-                        console.log("Validation des modifications du projet");
-                        saveProject(updatedProject);
-                    }} 
-                    onClose={() => setEditingProject(null)}
-                    onDelete={() => {
-                        setProjectToDelete(editingProject.id);
-                        setIsDeleteModalOpen(true);
-                    }} 
-                    colors={palette}
+                    editingProject={editingProject}
+                    setEditingProject={setEditingProject}
+                    saveProject={saveProject}
+                    deleteProject={deleteProject}
                     icons={icons}
-                    activeSkin={data.settings.activeSkin}
+                    palette={palette}
                     importances={importances}
+                    activeSkin={data.settings.activeSkin}
                 />
             )}
             <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onConfirm={handleConfirmSlot} title="ENTRÉE_REQUISE : CRÉNEAU_HORAIRE" defaultValue="08:00" activeSkin={data.settings.activeSkin} />
