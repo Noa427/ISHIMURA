@@ -46,7 +46,7 @@ const ProjectsView = ({
                                 <div className="flex gap-6">
                                     <div className="p-4 border-2 border-current bg-current/5 relative">
                                         <ProjectIcon size={32} className="glow-amber relative z-50" style={{ color: project.color }} />
-                                        <div className="absolute -top-2 -right-2 text-[8px] font-bold bg-current text-black px-1">ID_{project.id.toString().slice(-4)}</div>
+                                        <div className="absolute -top-2 -right-2 text-[8px] font-bold bg-transparent text-black px-1">ID_{project.id.toString().slice(-4)}</div>
                                     </div>
                                     <div>
                                         <h4 className="text-2xl font-bold tracking-tighter mb-1 uppercase">{project.name}</h4>

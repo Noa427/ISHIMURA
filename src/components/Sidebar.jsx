@@ -52,7 +52,7 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
     }, [stasisPercent]);
 
     return (
-        <aside className={`w-72 border-r border-current/20 flex relative bg-black z-30 ${skinColor}`}>
+        <aside className={`w-72 border-r border-current/20 flex relative bg-black z-30 overflow-hidden ${skinColor}`}>
             {/* VERTICAL RIGS (Enlarged Segmented Style) */}
             <div className="w-10 flex flex-col gap-2 p-1 border-r border-current/10">
                 {/* O2 RIG (Enlarged) */}
