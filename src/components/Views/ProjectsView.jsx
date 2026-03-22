@@ -109,7 +109,7 @@ const ProjectsView = ({
                                 {(project.mainObjectives?.filter(o => o.status === 'DONE').length || 0)}/{(project.mainObjectives?.length || 0)} VALIDÉS
                             </div>
                             <div className="text-xs opacity-30 mb-4">
-                                {project.mainObjectives.filter(o => o.status === 'DONE').length}/{project.mainObjectives.length} VALIDÉ{S}
+                                {project.mainObjectives.filter(o => o.status === 'DONE').length}/{project.mainObjectives.length} VALIDÉS
                             </div>
                             <div className="grid grid-cols-10 gap-1 h-4 mt-4 mb-8">
                                 {Array.from({ length: 10 }).map((_, i) => (
