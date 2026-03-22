@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
     Plus, Trash2, ChevronUp, ChevronDown, Layers, Target, Brain, Construction, Flame, Orbit, Satellite, Biohazard, Diamond, Zap, Shield, CheckCircle2
 } from 'lucide-react';
 
-const ProjectsView = ({
+const ProjectsView = ({  
     data, showArchived, setShowArchived, handleAddProject, setEditingProject, archiveProject,
     icons, palette, importances
 }) => {
@@ -58,12 +58,22 @@ const ProjectsView = ({
                                 <div className="flex flex-col items-end gap-2">
                                     <div className="text-3xl font-bold tracking-tighter italic">{progress}%</div>
                                     <div className="flex gap-2">
-                                        <button
-                                            onClick={() => setEditingProject(project)}
-                                            className="text-[10px] font-bold tracking-widest border border-current/20 px-2 py-1 hover:bg-current/10 transition-all cursor-pointer pointer-events-auto relative z-[99]"
-                                        >
-                                            CONFIGURER
-                                        </button>
+                                        <div className="flex gap-2">
+                                            <button
+                                                onClick={() => setEditingProject(project)}
+                                                className="text-[10px] font-bold tracking-widest border border-current/20 px-2 py-1 hover:bg-current/10 transition-all cursor-pointer pointer-events-auto relative z-[99]"
+                                            >
+                                                CONFIGURER
+                                            </button>
+                                            {(project.mainObjectives || []).length > 0 && (
+                                                <button
+                                                    onClick={() => setValidatingProject(project)}
+                                                    className="text-[10px] font-bold tracking-widest border border-current/20 px-2 py-1 hover:bg-current/10 transition-all cursor-pointer pointer-events-auto relative z-[99]"
+                                                >
+                                                    VALIDER
+                                                </button>
+                                            )}
+                                        </div>
                                         <button
                                             onClick={() => archiveProject(project.id, project.status !== 'archived')}
                                             className="text-[10px] font-bold tracking-widest border border-current/20 px-2 py-1 hover:bg-current/10 transition-all cursor-pointer pointer-events-auto relative z-[100]"
@@ -80,57 +90,20 @@ const ProjectsView = ({
                                 </div>
                             </div>
 
-                            <div className="space-y-6">
-                                {/* Main Objectives */}
-                                {(project.mainObjectives || []).length > 0 && (
-                                    <div>
-                                        <div className="text-[10px] font-bold tracking-[0.3em] opacity-30 mb-3 flex items-center gap-2 uppercase">
-                                            <Target size={12} /> OBJECTIFS_STRATÉGIQUES
-                                        </div>
-                                        <div className="grid grid-cols-1 gap-2">
-                                            {(project.mainObjectives || []).map(obj => (
-                                                <div key={obj.id} className={`p-3 border ${obj.status === 'done' ? 'border-ishimura-green/30 bg-ishimura-green/5' : 'border-current/10 bg-black/20'} flex items-center justify-between transition-all`}>
-                                                    <span className={`text-xs font-bold tracking-wide ${obj.status === 'done' ? 'text-ishimura-green/60 line-through' : ''}`}>{obj.text}</span>
-                                                    {obj.status === 'done' && <CheckCircle2 size={14} className="text-ishimura-green" />}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
+                            {/* RIG Progress Bar */}
+                            <div className="grid grid-cols-10 gap-1 h-4 mt-4 mb-8">
+                                {Array.from({ length: 10 }).map((_, i) => (
+                                    <div 
+                                        key={i}
+                                        className={`border ${i < Math.floor(progress / 10) ? 'bg-current' : 'border-current/10'}`}
+                                        style={{ backgroundColor: project.color }}
+                                    ></div>
+                                ))}
+                            </div>
 
-                                {/* Primary Steps */}
-                                {(project.primarySteps || []).length > 0 && (
-                                    <div>
-                                        <div className="text-[10px] font-bold tracking-[0.3em] opacity-30 mb-3 flex items-center gap-2 uppercase">
-                                            <Brain size={12} /> ÉTAPES_PRIMAIRES
-                                        </div>
-                                        <div className="grid grid-cols-1 gap-2">
-                                            {(project.primarySteps || []).map(obj => (
-                                                <div key={obj.id} className={`p-3 border ${obj.status === 'done' ? 'border-ishimura-green/30 bg-ishimura-green/5' : 'border-current/10 bg-black/20'} flex items-center justify-between transition-all`}>
-                                                    <span className={`text-xs font-bold tracking-wide ${obj.status === 'done' ? 'text-ishimura-green/60 line-through' : ''}`}>{obj.text}</span>
-                                                    {obj.status === 'done' && <CheckCircle2 size={14} className="text-ishimura-green" />}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Secondary Steps */}
-                                {(project.secondarySteps || []).length > 0 && (
-                                    <div>
-                                        <div className="text-[10px] font-bold tracking-[0.3em] opacity-30 mb-3 flex items-center gap-2 uppercase">
-                                            <Construction size={12} /> ÉTAPES_SECONDAIRES
-                                        </div>
-                                        <div className="grid grid-cols-1 gap-2">
-                                            {(project.secondarySteps || []).map(obj => (
-                                                <div key={obj.id} className={`p-3 border ${obj.status === 'done' ? 'border-ishimura-green/30 bg-ishimura-green/5' : 'border-current/10 bg-black/20'} flex items-center justify-between transition-all`}>
-                                                    <span className={`text-xs font-bold tracking-wide ${obj.status === 'done' ? 'text-ishimura-green/60 line-through' : ''}`}>{obj.text}</span>
-                                                    {obj.status === 'done' && <CheckCircle2 size={14} className="text-ishimura-green" />}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
+                            <div className="text-[10px] font-bold tracking-widest opacity-50 flex justify-between">
+                                <span>PARALLEL_TRACKS_ENABLED</span>
+                                <span>STATUS: {(project.mainObjectives || []).filter(o => o.status === 'done').length}/{(project.mainObjectives || []).length}</span>
                             </div>
 
                             {/* Background Decoration */}
