@@ -604,10 +604,13 @@ const App = () => {
             )}
             <div className="fixed inset-0 z-[50] pointer-events-none select-none crt-overlay"></div>
 
-            {editingProject && (
-                <ProjectEditor 
+            {editingProject && window.ProjectEditor && (
+                <ProjectEditor
                     project={editingProject}
-                    onSave={saveProject} 
+                    onSave={(updatedProject) => {
+                        console.log("Validation des modifications du projet");
+                        saveProject(updatedProject);
+                    }} 
                     onClose={() => setEditingProject(null)}
                     onDelete={() => {
                         setProjectToDelete(editingProject.id);
