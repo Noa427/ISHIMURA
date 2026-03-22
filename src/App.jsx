@@ -20,7 +20,6 @@ import BenchView from './components/Views/BenchView';
 import ArchiveView from './components/Views/ArchiveView';
 import PreferencesView from './components/Views/PreferencesView';
 import ProjectEditor from './components/Views/ProjectEditor';
-import ProjectValidator from './components/ProjectValidator';
 import Modal from './components/Modals/Modal';
 import ConfirmModal from './components/Modals/ConfirmModal';
 import AlertModal from './components/Modals/AlertModal';
