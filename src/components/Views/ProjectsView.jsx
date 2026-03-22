@@ -16,7 +16,7 @@ const ProjectsView = ({
                     <h3 className="text-2xl font-bold tracking-[0.4em] uppercase">MODULE_DE_GESTION_C.O.R.E</h3>
                     <button
                         onClick={() => setShowArchived(!showArchived)}
-                        className={`text-[10px] px-2 py-1 border transition-all ${showArchived ? 'bg-current text-black' : 'opacity-40'}`}
+                        className={`text-[10px] px-2 py-1 border transition-all ${showArchived ? 'bg-current text-ishimura-cyan' : 'opacity-40'}`}
                     >
                         {showArchived ? 'MASQUER_ARCHIVES' : 'VOIR_ARCHIVES'}
                     </button>
@@ -44,8 +44,8 @@ const ProjectsView = ({
                         <div key={project.id} className={`industrial-border p-8 group transition-all hover:border-current relative overflow-hidden ${project.status === 'archived' ? 'opacity-40 grayscale' : ''}`}>
                             <div className="flex justify-between items-start mb-8">
                                 <div className="flex gap-6">
-                                    <div className="p-4 border-2 border-current bg-current/5 relative">
-                                        <ProjectIcon size={32} className="glow-amber relative z-50" style={{ color: project.color }} />
+                                    <div className="p-4 border-2 border-current bg-current/5">
+                                        <ProjectIcon size={32} className="glow-amber" style={{ color: project.color }} />
                                     </div>
                                     <div>
                                         <h4 className="text-2xl font-bold tracking-tighter mb-1 uppercase">{project.name}</h4>
@@ -61,7 +61,7 @@ const ProjectsView = ({
                                         <button onClick={() => setEditingProject(project)} className="text-[10px] font-bold tracking-widest opacity-40 hover:opacity-100 border border-current/20 px-2 py-1 hover:bg-current/10 transition-all cursor-pointer pointer-events-auto relative z-[100]">CONFIGURER</button>
                                         <button
                                             onClick={() => archiveProject(project.id, project.status !== 'archived')}
-                                            className="text-[10px] font-bold tracking-widest opacity-80 hover:opacity-100 border border-current/20 px-2 py-1 hover:bg-current/10 transition-all cursor-pointer pointer-events-auto relative z-[100]"
+                                            className="text-[10px] font-bold tracking-widest border border-current/20 px-2 py-1 hover:bg-current/10 transition-all cursor-pointer pointer-events-auto relative z-[100]"
                                         >
                                             {project.status === 'archived' ? 'RÉACTIVER' : 'ARCHIVER'}
                                         </button>

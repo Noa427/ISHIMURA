@@ -6,6 +6,15 @@
   color-scheme: dark;
 }
 
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+*::-webkit-scrollbar {
+  display: none !important;
+}
+
 body {
   margin: 0;
   background-color: #000000;
