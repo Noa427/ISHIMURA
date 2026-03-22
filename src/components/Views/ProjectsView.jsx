@@ -46,7 +46,7 @@ const ProjectsView = ({
                                 <div className="flex gap-6">
                                     <div className="p-4 border-2 border-current bg-current/5 relative">
                                         <ProjectIcon size={32} className="glow-amber relative z-50" style={{ color: project.color }} />
-                                        <div className="absolute -top-2 -right-2 text-[8px] font-bold bg-transparent text-black px-1">ID_{project.id.toString().slice(-4)}</div>
+                                        <div className="absolute -top-2 -right-2 text-[8px] font-bold bg-black/20 text-white px-1 border border-current/20">ID_{project.id.toString().slice(-4)}</div>
                                     </div>
                                     <div>
                                         <h4 className="text-2xl font-bold tracking-tighter mb-1 uppercase">{project.name}</h4>
@@ -59,14 +59,15 @@ const ProjectsView = ({
                                 <div className="flex flex-col items-end gap-2">
                                     <div className="text-3xl font-bold tracking-tighter italic">{progress}%</div>
                                     <div className="flex gap-2">
-                                        <button onClick={() => setEditingProject(project)} className="text-[10px] font-bold tracking-widest opacity-40 hover:opacity-100 border border-current/20 px-2 py-1 hover:bg-current/10 transition-all">CONFIGURER</button>
+                                        <button onClick={() => setEditingProject(project)} className="text-[10px] font-bold tracking-widest opacity-40 hover:opacity-100 border border-current/20 px-2 py-1 hover:bg-current/10 transition-all cursor-pointer pointer-events-auto relative z-[100]">CONFIGURER</button>
                                         <button
                                             onClick={() => (progress === 100 || project.status === 'archived') ? archiveProject(project.id, project.status !== 'archived') : null}
                                             className={`text-[10px] font-bold tracking-widest border border-current/20 px-2 py-1 transition-all ${(progress < 100 && project.status !== 'archived')
                                                 ? 'opacity-10 cursor-not-allowed grayscale'
                                                 : 'opacity-40 hover:opacity-100 hover:bg-current/10'
                                                 }`}
-                                            title={progress < 100 && project.status !== 'archived' ? "COMPLÉTION_100%_REQUISE" : ""}
+                                            title={progress < 100 && project.status !== 'archived' ? "COMPLÉTION_100%_REQUISE" : ""} 
+                                            className="cursor-pointer pointer-events-auto relative z-[100]"
                                         >
                                             {project.status === 'archived' ? 'RÉACTIVER' : 'ARCHIVER'}
                                         </button>

@@ -601,6 +601,12 @@ const App = () => {
             {isStasisActive && (
                 <div className="fixed inset-0 z-[80] pointer-events-none border-[40px] border-ishimura-cyan/20 animate-pulse"></div>
             )}
+            {/* Overlay CRT Fix */}
+            <style dangerouslySetInnerHTML={{__html: `
+                .scanline-move, .noise, .crt-overlay {
+                    pointer-events: none !important;
+                }
+            `}} />
 
             {/* Project Editor removed as per user request */}
             <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onConfirm={handleConfirmSlot} title="ENTRÉE_REQUISE : CRÉNEAU_HORAIRE" defaultValue="08:00" activeSkin={data.settings.activeSkin} />
