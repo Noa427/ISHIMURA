@@ -603,7 +603,8 @@ const App = () => {
             )}
             {/* Overlay CRT Fix */}
             <style dangerouslySetInnerHTML={{__html: `
-                .scanline-move, .noise, .crt-overlay {
+                .scanline-move, .noise, .crt-overlay,
+                .glow-amber, .glow-cyan, .glow-red, .glow-green {
                     pointer-events: none !important;
                 }
             `}} />

@@ -58,7 +58,15 @@ const ProjectsView = ({
                                 <div className="flex flex-col items-end gap-2">
                                     <div className="text-3xl font-bold tracking-tighter italic">{progress}%</div>
                                     <div className="flex gap-2">
-                                        <button onClick={() => setEditingProject(project)} className="text-[10px] font-bold tracking-widest opacity-40 hover:opacity-100 border border-current/20 px-2 py-1 hover:bg-current/10 transition-all cursor-pointer pointer-events-auto relative z-[100]">CONFIGURER</button>
+                                        <button 
+                                            onClick={() => {
+                                                console.log("Ouverture projet :", project.id);
+                                                setEditingProject(project);
+                                            }}
+                                            className="text-[10px] font-bold tracking-widest border border-current/20 px-2 py-1 hover:bg-current/10 transition-all cursor-pointer pointer-events-auto relative z-[999]"
+                                        >
+                                            CONFIGURER
+                                        </button>
                                         <button
                                             onClick={() => archiveProject(project.id, project.status !== 'archived')}
                                             className="text-[10px] font-bold tracking-widest border border-current/20 px-2 py-1 hover:bg-current/10 transition-all cursor-pointer pointer-events-auto relative z-[100]"
