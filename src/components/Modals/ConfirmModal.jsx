@@ -10,7 +10,7 @@ const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message, activeSkin }
 
     return (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/90 backdrop-blur-md p-4 animate-in zoom-in-95 duration-300">
-            <div className={`w-full max-w-lg industrial-border bg-black border-ishimura-red shadow-[0_0_50px_rgba(255,0,0,0.2)] p-10 relative overflow-hidden`}>
+            <div className={`w-full max-w-lg industrial-border bg-black border-ishimura-red shadow-[0_0_50px_rgba(255,0,0,0.2)] p-10 relative overflow-hidden pointer-events-auto`}>
                 <div className="flex items-center gap-4 mb-6 text-ishimura-red">
                     <AlertTriangle size={32} className="animate-pulse" />
                     <h3 className="text-2xl font-bold tracking-[0.2em] uppercase">{title}</h3>

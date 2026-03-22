@@ -44,6 +44,7 @@ html,
 /* Moving Scanline Removed */
 .scanline-move {
   display: none;
+  pointer-events: none;
 }
 
 /* Noise Grain Effect Removed */
