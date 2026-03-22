@@ -67,7 +67,7 @@ const ProjectsView = ({
                                             </button>
                                             {(project.mainObjectives || []).length > 0 && (
                                                 <button
-                                                    onClick={() => setValidatingProject(project)}
+                                                    onClick={() => setActivePage('validation')}
                                                     className="text-[10px] font-bold tracking-widest border border-current/20 px-2 py-1 hover:bg-current/10 transition-all cursor-pointer pointer-events-auto relative z-[99]"
                                                 >
                                                     VALIDER

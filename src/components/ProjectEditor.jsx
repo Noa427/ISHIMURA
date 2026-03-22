@@ -33,7 +33,7 @@ const ProjectEditor = ({
                         {/* Section gauche */}
                         <div className="space-y-6">
                             {/* Nom du projet */}
-                            <div>
+                            <div className="mb-6">
                                 <label className="block text-[10px] uppercase tracking-widest mb-2">
                                     NOM_DU_PROJET
                                 </label>
@@ -41,8 +41,66 @@ const ProjectEditor = ({
                                     type="text"
                                     value={formData.name}
                                     onChange={(e) => setFormData({...formData, name: e.target.value})}
-                                    className="w-full bg-black border border-current px-4 py-2 font-bold tracking-wider"
+                                    className="w-full bg-black border border-current px-4 py-2 font-bold tracking-wider mb-6"
                                 />
+
+                                {/* Liste ordonnable des objectifs */}
+                                <div>
+                                    <label className="block text-[10px] uppercase tracking-widest mb-2">
+                                        ORDONNER_OBJECTIFS (Drag & Drop)
+                                    </label>
+                                    <div className="space-y-2">
+                                        {formData.mainObjectives.map((obj, index) => (
+                                            <div 
+                                                key={obj.id}
+                                                className="flex items-center gap-4 px-4 py-3 bg-black/30 border border-current/20"
+                                                draggable
+                                                onDragStart={(e) => e.dataTransfer.setData('text/plain', index)}
+                                                onDragOver={(e) => e.preventDefault()}
+                                                onDrop={(e) => {
+                                                    e.preventDefault();
+                                                    const fromIndex = Number(e.dataTransfer.getData('text/plain'));
+                                                    const toIndex = index;
+                                                    if (fromIndex !== toIndex) {
+                                                        const newObjectives = [...formData.mainObjectives];
+                                                        const [moved] = newObjectives.splice(fromIndex, 1);
+                                                        newObjectives.splice(toIndex, 0, moved);
+                                                        setFormData({...formData, mainObjectives: newObjectives});
+                                                    }
+                                                }}
+                                            >
+                                                <span className="text-[10px] font-bold tracking-widest opacity-30">{index + 1}</span>
+                                                <div className="flex-1 text-sm">{obj.text}</div>
+                                                <button 
+                                                    onClick={() => {
+                                                        const newObjectives = [...formData.mainObjectives];
+                                                        newObjectives.splice(index, 1);
+                                                        setFormData({...formData, mainObjectives: newObjectives});
+                                                    }}
+                                                    className="text-ishimura-red/40 hover:text-ishimura-red"
+                                                >
+                                                    <Trash2 size={14} />
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <button
+                                        onClick={() => {
+                                            const newObj = {
+                                                id: Date.now(),
+                                                text: "NOUVEL_OBJECTIF",
+                                                status: "TODO"
+                                            };
+                                            setFormData({
+                                                ...formData,
+                                                mainObjectives: [...(formData.mainObjectives || []), newObj]
+                                            });
+                                        }}
+                                        className="mt-2 w-full py-2 border border-dashed border-current/40 text-[10px] font-bold tracking-wide hover:bg-current/5"
+                                    >
+                                        + AJOUTER_OBJECTIF
+                                    </button>
+                                </div>
                             </div>
 
                             {/* Importance */}
