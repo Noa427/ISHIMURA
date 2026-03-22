@@ -93,16 +93,20 @@ const ProjectsView = ({
                             </div>
 
                             {/* Progress Bar (Segmented Style) */}
+                            {/* RIG Progress */}
                             <div className="flex gap-px h-2 mb-8">
-                                {project.mainObjectives.map((obj, i) => (
+                                {project.mainObjectives?.map((obj, i) => (
                                     <div 
                                         key={i}
-                                        className={`flex-1 transition-all duration-300 ${obj.status === 'DONE' 
+                                        className={`flex-1 ${obj?.status === 'DONE' 
                                             ? 'bg-'+(project.color || 'current') 
                                             : 'bg-white/10'
                                         }`}
                                     />
-                                ))}
+                                )) || null}
+                            </div>
+                            <div className="text-xs opacity-30 mb-4">
+                                {(project.mainObjectives?.filter(o => o.status === 'DONE').length || 0)}/{(project.mainObjectives?.length || 0)} VALIDÉ{S}
                             </div>
                             <div className="text-xs opacity-30 mb-4">
                                 {project.mainObjectives.filter(o => o.status === 'DONE').length}/{project.mainObjectives.length} VALIDÉ{S}
