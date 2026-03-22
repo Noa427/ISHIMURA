@@ -47,7 +47,7 @@ const ProjectEditor = ({
                                 {/* Liste ordonnable des objectifs */}
                                 <div>
                                     <label className="block text-[10px] uppercase tracking-widest mb-2">
-                                        ORDONNER_OBJECTIFS (Drag & Drop)
+                                        ORDONNER_OBJECTIFS (GLISSER_DÉPLACER)
                                     </label>
                                     <div className="space-y-2">
                                         {formData.mainObjectives.map((obj, index) => (
