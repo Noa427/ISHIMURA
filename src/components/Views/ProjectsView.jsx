@@ -60,10 +60,10 @@ const ProjectsView = ({
                                     <div className="flex gap-2">
                                         <button 
                                             onClick={() => {
-                                                console.log("Ouverture projet :", project.id);
+                                                console.log("Clicked - Opening project:", project.id);
                                                 setEditingProject(project);
                                             }}
-                                            className="text-[10px] font-bold tracking-widest border border-current/20 px-2 py-1 hover:bg-current/10 transition-all cursor-pointer pointer-events-auto relative z-[999]"
+                                            className="text-[10px] font-bold tracking-widest border border-current/20 px-2 py-1 hover:bg-current/10 transition-all cursor-pointer pointer-events-auto relative z-[9999] hover:scale-105 active:scale-95"
                                         >
                                             CONFIGURER
                                         </button>

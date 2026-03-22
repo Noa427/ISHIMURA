@@ -10,7 +10,7 @@ const Modal = ({ isOpen, onClose, onConfirm, title, defaultValue = "", activeSki
     const skinBg = activeSkin === 'cyan' ? 'bg-ishimura-cyan' : 'bg-ishimura-amber';
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-300">
             <div className={`w-full max-w-md industrial-border bg-black/90 shadow-2xl ${skinBorder} p-8 relative overflow-hidden pointer-events-auto`}>
                 <h3 className={`text-xl font-bold mb-8 tracking-widest ${skinColor} uppercase`}>{title}</h3>
                 <input
