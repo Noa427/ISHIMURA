@@ -58,12 +58,11 @@ const ProjectsView = ({
                                 <div className="flex flex-col items-end gap-2">
                                     <div className="text-3xl font-bold tracking-tighter italic">{progress}%</div>
                                     <div className="flex gap-2">
-                                        <button 
+                                        <button
                                             onClick={() => setEditingProject(project)}
                                             className="text-[10px] font-bold tracking-widest border border-current/20 px-2 py-1 hover:bg-current/10 transition-all cursor-pointer pointer-events-auto relative z-[99]"
-                                            disabled={!window.ProjectEditor}  
                                         >
-                                            {window.ProjectEditor ? 'CONFIGURER' : 'MODULE_DÉSACTIVÉ'}
+                                            CONFIGURER
                                         </button>
                                         <button
                                             onClick={() => archiveProject(project.id, project.status !== 'archived')}
@@ -82,27 +81,48 @@ const ProjectsView = ({
                             </div>
 
                             <div className="space-y-6">
-                                <div>
-                                    <div className="text-[10px] font-bold tracking-[0.3em] opacity-30 mb-3 flex items-center gap-2 uppercase">
-                                        <Target size={12} /> OBJECTIFS_PRIMAIRES
-                                    </div>
-                                    <div className="grid grid-cols-1 gap-2">
-                                        {primaryObjectives.map(obj => (
-                                            <div key={obj.id} className={`p-3 border ${obj.status === 'done' ? 'border-ishimura-green/30 bg-ishimura-green/5' : 'border-current/10 bg-black/20'} flex items-center justify-between transition-all`}>
-                                                <span className={`text-xs font-bold tracking-wide ${obj.status === 'done' ? 'text-ishimura-green/60 line-through' : ''}`}>{obj.text}</span>
-                                                {obj.status === 'done' && <CheckCircle2 size={14} className="text-ishimura-green" />}
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                {secondaryObjectives.length > 0 && (
+                                {/* Main Objectives */}
+                                {(project.mainObjectives || []).length > 0 && (
                                     <div>
                                         <div className="text-[10px] font-bold tracking-[0.3em] opacity-30 mb-3 flex items-center gap-2 uppercase">
-                                            <Construction size={12} /> OBJECTIFS_SECONDAIRES
+                                            <Target size={12} /> OBJECTIFS_STRATÉGIQUES
                                         </div>
                                         <div className="grid grid-cols-1 gap-2">
-                                            {secondaryObjectives.map(obj => (
+                                            {(project.mainObjectives || []).map(obj => (
+                                                <div key={obj.id} className={`p-3 border ${obj.status === 'done' ? 'border-ishimura-green/30 bg-ishimura-green/5' : 'border-current/10 bg-black/20'} flex items-center justify-between transition-all`}>
+                                                    <span className={`text-xs font-bold tracking-wide ${obj.status === 'done' ? 'text-ishimura-green/60 line-through' : ''}`}>{obj.text}</span>
+                                                    {obj.status === 'done' && <CheckCircle2 size={14} className="text-ishimura-green" />}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Primary Steps */}
+                                {(project.primarySteps || []).length > 0 && (
+                                    <div>
+                                        <div className="text-[10px] font-bold tracking-[0.3em] opacity-30 mb-3 flex items-center gap-2 uppercase">
+                                            <Brain size={12} /> ÉTAPES_PRIMAIRES
+                                        </div>
+                                        <div className="grid grid-cols-1 gap-2">
+                                            {(project.primarySteps || []).map(obj => (
+                                                <div key={obj.id} className={`p-3 border ${obj.status === 'done' ? 'border-ishimura-green/30 bg-ishimura-green/5' : 'border-current/10 bg-black/20'} flex items-center justify-between transition-all`}>
+                                                    <span className={`text-xs font-bold tracking-wide ${obj.status === 'done' ? 'text-ishimura-green/60 line-through' : ''}`}>{obj.text}</span>
+                                                    {obj.status === 'done' && <CheckCircle2 size={14} className="text-ishimura-green" />}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Secondary Steps */}
+                                {(project.secondarySteps || []).length > 0 && (
+                                    <div>
+                                        <div className="text-[10px] font-bold tracking-[0.3em] opacity-30 mb-3 flex items-center gap-2 uppercase">
+                                            <Construction size={12} /> ÉTAPES_SECONDAIRES
+                                        </div>
+                                        <div className="grid grid-cols-1 gap-2">
+                                            {(project.secondarySteps || []).map(obj => (
                                                 <div key={obj.id} className={`p-3 border ${obj.status === 'done' ? 'border-ishimura-green/30 bg-ishimura-green/5' : 'border-current/10 bg-black/20'} flex items-center justify-between transition-all`}>
                                                     <span className={`text-xs font-bold tracking-wide ${obj.status === 'done' ? 'text-ishimura-green/60 line-through' : ''}`}>{obj.text}</span>
                                                     {obj.status === 'done' && <CheckCircle2 size={14} className="text-ishimura-green" />}
