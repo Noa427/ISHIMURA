@@ -31,12 +31,12 @@ const JournalView = ({ data, logView, setLogView, setActivePage, setCurrentDate 
         <div className="p-8 space-y-8 animate-in fade-in duration-500">
             <div className="flex justify-between items-center mb-8">
                 <h3 className="text-xl font-bold tracking-[0.3em] uppercase">ARCHIVES_DE_BORD</h3>
-                <div className="flex border border-current/20">
+                <div className="flex border border-ishimura-cyan/30 overflow-hidden">
                     {['jours', 'semaines', 'mois'].map(v => (
                         <button
                             key={v}
                             onClick={() => setLogView(v)}
-                            className={`px-4 py-2 text-[10px] font-bold tracking-widest transition-all ${logView === v ? 'bg-current text-black' : 'opacity-40 hover:opacity-100'}`}
+                            className={`px-6 py-2 text-[10px] font-bold tracking-widest transition-all text-center ${logView === v ? 'bg-ishimura-cyan text-black' : 'opacity-40 hover:opacity-100 hover:bg-ishimura-cyan/10'}`}
                         >
                             {v.toUpperCase()}
                         </button>

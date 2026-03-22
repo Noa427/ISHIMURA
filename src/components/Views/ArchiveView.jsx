@@ -12,8 +12,8 @@ const ArchiveView = ({ dateKey, todayData, setActivePage, STATUSES }) => {
             </div>
 
             <div className="grid grid-cols-1 gap-6">
-                {todayData.slots.map((slot, sIdx) => (
-                    <div key={sIdx} className="industrial-border p-6 opacity-80">
+                {todayData.slots.map((slot) => (
+                    <div key={slot.time} className="industrial-border p-6 opacity-80">
                         <div className="text-xl font-bold italic mb-4 border-b border-current/10 pb-2">{slot.time}</div>
                         <div className="space-y-3">
                             {slot.objectives.map((obj) => {

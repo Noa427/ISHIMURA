@@ -50,15 +50,15 @@ const CalendarView = ({ currentDate, setCurrentDate, data, formatDate, setActive
                         const hasFailures = allStatuses.some(s => s === 'ÉCHEC');
                         percent = total > 0 ? (stable / total) : 0;
 
-                        if (percent === 1 && !hasFailures) {
+                        if (percent > 0.7) {
                             statusClasses = 'border-ishimura-green bg-ishimura-green/20 text-ishimura-green glow-green opacity-100';
                             barColor = 'bg-ishimura-green';
-                        } else if (hasFailures) {
-                            statusClasses = 'border-ishimura-red bg-ishimura-red/20 text-ishimura-red glow-red opacity-100';
-                            barColor = 'bg-ishimura-red';
-                        } else if (total > 0) {
+                        } else if (percent >= 0.3) {
                             statusClasses = 'border-ishimura-amber bg-ishimura-amber/20 text-ishimura-amber glow-amber opacity-100';
                             barColor = 'bg-ishimura-amber';
+                        } else if (total > 0) {
+                            statusClasses = 'border-ishimura-red bg-ishimura-red/20 text-ishimura-red glow-red opacity-100';
+                            barColor = 'bg-ishimura-red';
                         }
                     }
 

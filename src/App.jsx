@@ -18,15 +18,15 @@ import JournalView from './components/Views/JournalView';
 import StatsView from './components/Views/StatsView';
 import BenchView from './components/Views/BenchView';
 import ArchiveView from './components/Views/ArchiveView';
-import ProjectEditor from './components/Views/ProjectEditor';
+import PreferencesView from './components/Views/PreferencesView';
 import Modal from './components/Modals/Modal';
 import ConfirmModal from './components/Modals/ConfirmModal';
 import AlertModal from './components/Modals/AlertModal';
 
 // --- CONSTANTS ---
 const STATUSES = [
-    { id: 'TODO', label: 'À_FAIRE', color: 'text-ishimura-gray', glow: '', border: 'border-ishimura-gray/30', weight: 0, marker: 0 },
-    { id: 'PROCESS', label: 'EN_COURS', color: 'text-ishimura-amber', glow: 'glow-amber shadow-neon-amber', border: 'border-ishimura-amber/50', weight: 0, marker: 0 },
+    { id: 'TODO', label: 'À_FAIRE', color: 'text-ishimura-gray brightness-150', glow: '', border: 'border-ishimura-gray/50', weight: 0, marker: 0 },
+    { id: 'PROCESS', label: 'EN_COURS', color: 'text-ishimura-amber brightness-125', glow: 'glow-amber shadow-neon-amber', border: 'border-ishimura-amber/70', weight: 0, marker: 0 },
     { id: 'STABLE', label: 'STABLE', color: 'text-ishimura-green', glow: 'glow-green shadow-neon-green', border: 'border-ishimura-green/50', weight: 1.0, marker: -5 },
     { id: 'BOF', label: 'BOF', color: 'text-ishimura-amber', glow: 'glow-amber shadow-neon-amber', border: 'border-ishimura-amber/50', weight: 0.2, marker: 2 },
     { id: 'ÉCHEC', label: 'ÉCHEC', color: 'text-ishimura-red', glow: 'glow-red shadow-neon-red', border: 'border-ishimura-red/50', weight: -0.5, marker: 15 },
@@ -59,6 +59,11 @@ const App = () => {
     const [paramInputText, setParamInputText] = useState('');
     const [alertConfig, setAlertConfig] = useState({ isOpen: false, title: '', message: '' });
     const [statsView, setStatsView] = useState('semaine');
+    const [stasisFocus, setStasisFocus] = useState(null); // { type: 'obj' | 'param', id: number }
+
+    useEffect(() => {
+        setParamInputText('');
+    }, [addingParamToSlot]);
 
     const [data, setData] = useState(() => {
         const saved = localStorage.getItem('ishimura_v2_data');
@@ -87,6 +92,50 @@ const App = () => {
         localStorage.setItem('ishimura_v2_data', JSON.stringify(data));
     }, [data]);
 
+    // --- AUTO-SANCTION LOGIC (Midnight Protocol) ---
+    useEffect(() => {
+        const historyEntries = Object.entries(data.history);
+        const today = formatDate(new Date());
+        let hasChanges = false;
+        const newHistory = { ...data.history };
+
+        historyEntries.forEach(([date, dayData]) => {
+            if (date < today) {
+                let dayChanged = false;
+                const updatedSlots = dayData.slots.map(slot => {
+                    let slotChanged = false;
+                    const updatedObjectives = (slot.objectives || []).map(obj => {
+                        if (obj.status === 'TODO' || obj.status === 'PROCESS') {
+                            slotChanged = true;
+                            return { ...obj, status: 'ÉCHEC' };
+                        }
+                        return obj;
+                    });
+                    const updatedParams = { ...(slot.parameterStatuses || {}) };
+                    (data.settings.globalParameters || []).forEach(p => {
+                        if (!updatedParams[p.id] || updatedParams[p.id] === 'TODO' || updatedParams[p.id] === 'PROCESS') {
+                            updatedParams[p.id] = 'ÉCHEC';
+                            slotChanged = true;
+                        }
+                    });
+                    if (slotChanged) {
+                        dayChanged = true;
+                        return { ...slot, objectives: updatedObjectives, parameterStatuses: updatedParams };
+                    }
+                    return slot;
+                });
+                if (dayChanged) {
+                    newHistory[date] = { ...dayData, slots: updatedSlots };
+                    hasChanges = true;
+                }
+            }
+        });
+
+        if (hasChanges) {
+            setData(prev => ({ ...prev, history: newHistory }));
+        }
+    }, []);
+
     // --- LOGIC FUNCTIONS ---
     const dateKey = formatDate(currentDate);
     const todayData = data.history[dateKey] || { slots: data.settings.defaultSlots.map(time => ({ time, objectives: [], parameterStatuses: {}, mood: 'neutral' })), writtenLog: '' };
@@ -98,38 +147,70 @@ const App = () => {
         }));
     };
 
+    const updateSettings = (newSettings) => {
+        setData(prev => ({
+            ...prev,
+            settings: { ...prev.settings, ...newSettings }
+        }));
+    };
+
     const addSlot = () => setIsModalOpen(true);
     const handleConfirmSlot = (time) => {
-        const newSlots = [...todayData.slots, { time, objectives: [], parameterStatuses: {}, mood: 'neutral' }].sort((a, b) => a.time.localeCompare(b.time));
+        if (todayData.slots.some(s => s.time === time)) {
+            setAlertConfig({ isOpen: true, title: "ERREUR_DE_SYNCHRONISATION", message: `LE_CRÉNEAU_${time}_EXISTE_DÉJÀ_DANS_LE_LOG_ACTUEL.` });
+            return;
+        }
+        const newSlots = [...todayData.slots, { time, objectives: [], parameterStatuses: {}, mood: 'neutral', importance: 'STANDARD' }].sort((a, b) => a.time.localeCompare(b.time));
         updateTodayData({ ...todayData, slots: newSlots });
         setIsModalOpen(false);
     };
 
     const addObjective = (slotIdx, text) => {
         if (!text.trim()) return;
-        const newSlots = [...todayData.slots];
-        newSlots[slotIdx].objectives.push({ id: Date.now(), text: text.toUpperCase(), status: 'TODO' });
+        const newSlots = todayData.slots.map((slot, idx) => {
+            if (idx === slotIdx) {
+                return {
+                    ...slot,
+                    objectives: [...(slot.objectives || []), { id: Date.now(), text: text.toUpperCase(), status: 'TODO' }]
+                };
+            }
+            return slot;
+        });
         updateTodayData({ ...todayData, slots: newSlots });
     };
 
     const setObjectiveStatus = (slotIdx, objId, status) => {
-        const newSlots = [...todayData.slots];
-        newSlots[slotIdx].objectives = newSlots[slotIdx].objectives.map(obj => {
-            if (obj.id === objId) {
-                if (status === 'ÉCHEC') {
-                    setGlitchIntensity(50);
-                    setTimeout(() => setGlitchIntensity(0), 400);
-                }
-                return { ...obj, status };
+        const newSlots = todayData.slots.map((slot, idx) => {
+            if (idx === slotIdx) {
+                return {
+                    ...slot,
+                    objectives: slot.objectives.map(obj => {
+                        if (obj.id === objId) {
+                            if (status === 'ÉCHEC') {
+                                setGlitchIntensity(50);
+                                setTimeout(() => setGlitchIntensity(0), 400);
+                            }
+                            return { ...obj, status };
+                        }
+                        return obj;
+                    })
+                };
             }
-            return obj;
+            return slot;
         });
         updateTodayData({ ...todayData, slots: newSlots });
     };
 
     const deleteObjective = (slotIdx, objId) => {
-        const newSlots = [...todayData.slots];
-        newSlots[slotIdx].objectives = newSlots[slotIdx].objectives.filter(o => o.id !== objId);
+        const newSlots = todayData.slots.map((slot, idx) => {
+            if (idx === slotIdx) {
+                return {
+                    ...slot,
+                    objectives: slot.objectives.filter(o => o.id !== objId)
+                };
+            }
+            return slot;
+        });
         updateTodayData({ ...todayData, slots: newSlots });
     };
 
@@ -145,12 +226,19 @@ const App = () => {
     };
 
     const updateParameterStatus = (slotIdx, paramId, status) => {
-        const newSlots = [...todayData.slots];
-        newSlots[slotIdx].parameterStatuses = { ...(newSlots[slotIdx].parameterStatuses || {}), [paramId]: status };
-        if (status === 'ÉCHEC') {
-            setGlitchIntensity(50);
-            setTimeout(() => setGlitchIntensity(0), 400);
-        }
+        const newSlots = todayData.slots.map((slot, idx) => {
+            if (idx === slotIdx) {
+                if (status === 'ÉCHEC') {
+                    setGlitchIntensity(50);
+                    setTimeout(() => setGlitchIntensity(0), 400);
+                }
+                return {
+                    ...slot,
+                    parameterStatuses: { ...(slot.parameterStatuses || {}), [paramId]: status }
+                };
+            }
+            return slot;
+        });
         updateTodayData({ ...todayData, slots: newSlots });
     };
 
@@ -162,8 +250,16 @@ const App = () => {
     };
 
     const updateMood = (slotIdx, mood) => {
-        const newSlots = [...todayData.slots];
-        newSlots[slotIdx].mood = mood;
+        const newSlots = todayData.slots.map((slot, idx) =>
+            idx === slotIdx ? { ...slot, mood } : slot
+        );
+        updateTodayData({ ...todayData, slots: newSlots });
+    };
+
+    const updateSlotImportance = (slotIdx, importance) => {
+        const newSlots = todayData.slots.map((slot, idx) =>
+            idx === slotIdx ? { ...slot, importance } : slot
+        );
         updateTodayData({ ...todayData, slots: newSlots });
     };
 
@@ -315,10 +411,34 @@ const App = () => {
         if (!dayData) return 0;
         let influence = 0;
         dayData.slots.forEach(slot => {
-            slot.objectives.forEach(obj => influence += (STATUSES.find(s => s.id === obj.status) || STATUSES[0]).marker);
-            Object.values(slot.parameterStatuses || {}).forEach(st => influence += (STATUSES.find(s => s.id === st) || STATUSES[0]).marker);
+            const slotMultiplier = slot.importance === 'CONVERGENCE' ? 3 : slot.importance === 'INFESTATION' ? 2 : 1;
+            slot.objectives.forEach(obj => {
+                const markerValue = (STATUSES.find(s => s.id === obj.status) || STATUSES[0]).marker;
+                influence += markerValue * slotMultiplier;
+            });
+            Object.values(slot.parameterStatuses || {}).forEach(st => {
+                const markerValue = (STATUSES.find(s => s.id === st) || STATUSES[0]).marker;
+                influence += markerValue * slotMultiplier;
+            });
         });
         return Math.max(0, Math.min(100, influence));
+    };
+
+    const calculateEntropy = (dayData) => {
+        if (!dayData) return 0;
+        let entropy = 0;
+        dayData.slots.forEach(slot => {
+            const slotMultiplier = slot.importance === 'CONVERGENCE' ? 3 : slot.importance === 'INFESTATION' ? 2 : 1;
+            slot.objectives.forEach(obj => {
+                const weight = (STATUSES.find(s => s.id === obj.status) || STATUSES[0]).weight;
+                entropy += weight * slotMultiplier;
+            });
+            Object.values(slot.parameterStatuses || {}).forEach(st => {
+                const weight = (STATUSES.find(s => s.id === st) || STATUSES[0]).weight;
+                entropy += weight * slotMultiplier;
+            });
+        });
+        return entropy;
     };
 
     const calculateMonthlyHealth = useCallback(() => {
@@ -382,8 +502,15 @@ const App = () => {
         if (e.key === 'Enter') {
             const cmd = kinesisCommand.trim().toUpperCase();
             if (cmd.startsWith('+')) {
-                const newSlots = [...todayData.slots];
-                newSlots[0].objectives.push({ id: Date.now(), text: cmd.slice(1), status: 'TODO' });
+                const newSlots = todayData.slots.map((slot, idx) => {
+                    if (idx === 0) {
+                        return {
+                            ...slot,
+                            objectives: [...(slot.objectives || []), { id: Date.now(), text: cmd.slice(1), status: 'TODO' }]
+                        };
+                    }
+                    return slot;
+                });
                 updateTodayData({ ...todayData, slots: newSlots });
             }
             setKinesisCommand('');
@@ -440,6 +567,7 @@ const App = () => {
                     deleteParameter={deleteParameter} setObjectiveStatus={setObjectiveStatus} deleteObjective={deleteObjective} addObjective={addObjective}
                     addingParamToSlot={addingParamToSlot} setAddingParamToSlot={setAddingParamToSlot} paramInputText={paramInputText} setParamInputText={setParamInputText}
                     addParameter={addParameter} STATUSES={STATUSES} data={data} currentWeek={getWeekNumber(currentDate)} totalInstability={totalInstability}
+                    updateSlotImportance={updateSlotImportance} stasisFocus={stasisFocus} setStasisFocus={setStasisFocus} isStasisActive={isStasisActive}
                 />
             );
             case 'projets': return <ProjectsView data={data} showArchived={showArchived} setShowArchived={setShowArchived} handleAddProject={handleAddProject} setEditingProject={setEditingProject} archiveProject={archiveProject} icons={icons} palette={palette} importances={importances} />;
@@ -448,24 +576,25 @@ const App = () => {
             case 'stats': return <StatsView data={data} statsView={statsView} setStatsView={setStatsView} STATUSES={STATUSES} />;
             case 'bench': return <BenchView data={data} setData={setData} setAlertConfig={setAlertConfig} />;
             case 'archive': return <ArchiveView dateKey={dateKey} todayData={todayData} setActivePage={setActivePage} STATUSES={STATUSES} />;
+            case 'preferences': return <PreferencesView settings={data.settings} updateSettings={updateSettings} />;
             default: return null;
         }
     };
 
     return (
         <div className={`flex h-screen bg-black font-mono overflow-hidden relative ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}>
-            <div className="scanline-move animate-scanline"></div>
-            <div className="noise pointer-events-none fixed inset-0 z-40 opacity-[0.03]"></div>
-
-            <div className={`flex h-full w-full ${glitchIntensity > 0 ? 'marker-instability' : ''}`} style={{ '--shake-intensity': `${glitchIntensity / 10}px` }}>
-                <div className={`flex h-full w-full ${isStasisActive ? 'stasis-active' : ''}`}>
-                    <Sidebar activePage={activePage} setActivePage={setActivePage} nodes={data.settings.nodes} activeSkin={data.settings.activeSkin} totalInstability={totalInstability} />
-                    <div className="flex-1 flex flex-col overflow-hidden relative z-10">
-                        <SystemHeader title={activePage} activeSkin={data.settings.activeSkin} />
-                        <main className="flex-1 overflow-y-auto custom-scrollbar">
-                            {renderContent()}
-                        </main>
-                    </div>
+            <div className={`grid grid-cols-[auto_1fr] h-full w-full ${glitchIntensity > 0 ? 'marker-instability' : ''}`} style={{ '--shake-intensity': `${glitchIntensity / 10}px` }}>
+                <Sidebar
+                    activePage={activePage} setActivePage={setActivePage} nodes={data.settings.nodes}
+                    activeSkin={data.settings.activeSkin} totalInstability={totalInstability}
+                    todayData={todayData} monthlyHealth={monthlyHealth} stasisTimer={stasisTimer}
+                    selectedTheme={data.settings.selectedTheme}
+                />
+                <div className="flex flex-col overflow-hidden relative z-10">
+                    <SystemHeader title={activePage} activeSkin={data.settings.activeSkin} todayData={todayData} data={data} />
+                    <main className="flex-1 overflow-y-auto custom-scrollbar">
+                        {renderContent()}
+                    </main>
                 </div>
             </div>
 
@@ -473,13 +602,13 @@ const App = () => {
                 <div className="fixed inset-0 z-[80] pointer-events-none border-[40px] border-ishimura-cyan/20 animate-pulse"></div>
             )}
 
-            <ProjectEditor editingProject={editingProject} setEditingProject={setEditingProject} setIsCreatingProject={setIsCreatingProject} saveProject={saveProject} deleteProject={deleteProject} icons={icons} palette={palette} importances={importances} />
+            {/* Project Editor removed as per user request */}
             <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onConfirm={handleConfirmSlot} title="ENTRÉE_REQUISE : CRÉNEAU_HORAIRE" defaultValue="08:00" activeSkin={data.settings.activeSkin} />
             <ConfirmModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={confirmDeleteProject} title="ALERTE_DE_TERMINATION" message="ÊTES-VOUS_SÛR_DE_VOULOIR_SUPPRIMER_CE_PROJET ? CETTE_ACTION_EST_IRRÉVERSIBLE." activeSkin={data.settings.activeSkin} />
             <AlertModal isOpen={alertConfig.isOpen} onClose={() => setAlertConfig({ ...alertConfig, isOpen: false })} title={alertConfig.title} message={alertConfig.message} activeSkin={data.settings.activeSkin} />
 
             {isKinesisOpen && (
-                <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/90 backdrop-blur-md p-4">
+                <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/95 p-4">
                     <div className="w-full max-w-2xl text-center">
                         <div className="text-[10px] tracking-[0.5em] opacity-40 mb-4 animate-flicker">SAISIE_KINÉSIE_ACTIVE</div>
                         <input

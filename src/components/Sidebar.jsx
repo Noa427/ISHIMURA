@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
-    Home, Clock, Layers, Calendar, Book, Activity, Cpu, Shield, Orbit
+    Home, Clock, Layers, Calendar, Book, Activity, Cpu, Shield, Orbit, Zap, Settings
 } from 'lucide-react';
 
-const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstability }) => {
+const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstability, todayData, monthlyHealth, stasisTimer }) => {
     const navItems = [
         { id: 'accueil', label: 'ACCUEIL', icon: Home },
         { id: 'journee', label: 'JOURNÉE', icon: Clock },
@@ -12,48 +12,117 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
         { id: 'journal', label: 'JOURNAL', icon: Book },
         { id: 'stats', label: 'STATS', icon: Activity },
         { id: 'bench', label: 'ÉTABLI', icon: Cpu },
+        { id: 'preferences', label: 'PARAMÈTRES', icon: Settings },
     ];
 
     const skinColor = activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber';
     const skinGlow = activeSkin === 'cyan' ? 'glow-cyan' : 'glow-amber';
 
+    // RIGs Calculations
+    const hpPercent = monthlyHealth;
+    const o2Percent = Math.min(100, (todayData.slots.filter(s => s.objectives.every(o => o.status !== 'TODO' && o.status !== 'PROCESS')).length / (todayData.slots.length || 1)) * 100);
+    const stasisPercent = Math.min(100, (stasisTimer / (25 * 60)) * 100);
+
+    const prevO2 = useRef(o2Percent);
+    const prevStasis = useRef(stasisPercent);
+    const [depletingO2, setDepletingO2] = useState([]);
+    const [depletingStasis, setDepletingStasis] = useState([]);
+
+    useEffect(() => {
+        if (o2Percent < prevO2.current) {
+            const droppedSegments = [];
+            for (let i = 0; i < 15; i++) {
+                const val = 100 - (i * (100 / 15));
+                if (val <= prevO2.current && val > o2Percent) {
+                    droppedSegments.push(i);
+                }
+            }
+            setDepletingO2(droppedSegments);
+            setTimeout(() => setDepletingO2([]), 500);
+        }
+        prevO2.current = o2Percent;
+    }, [o2Percent]);
+
+    useEffect(() => {
+        if (stasisPercent < prevStasis.current) {
+            setDepletingStasis([0]); // Stasis is a single gauge, just flash it
+            setTimeout(() => setDepletingStasis([]), 500);
+        }
+        prevStasis.current = stasisPercent;
+    }, [stasisPercent]);
+
     return (
-        <aside className={`w-64 border-r border-current/20 flex flex-col bg-black/50 backdrop-blur-sm z-30 ${skinColor}`}>
-            <div className="p-6 border-b border-current/20">
-                <div className={`flex items-center gap-3 animate-flicker ${skinColor}`}>
-                    <Orbit size={24} className={skinGlow} />
-                    <span className="font-bold tracking-[0.2em] text-xl">ISHIMURA</span>
+        <aside className={`w-72 border-r border-current/20 flex relative bg-black z-30 ${skinColor}`}>
+            {/* VERTICAL RIGS (Enlarged Segmented Style) */}
+            <div className="w-10 flex flex-col gap-2 p-1 border-r border-current/10">
+                {/* O2 RIG (Enlarged) */}
+                <div className="flex-[2] flex flex-col gap-[2px] p-1 border border-ishimura-cyan/30 bg-black/40">
+                    {Array.from({ length: 15 }).map((_, i) => {
+                        const isActive = 100 - (i * (100 / 15)) <= o2Percent;
+                        const isDepleting = depletingO2.includes(i);
+                        return (
+                            <div key={i} className={`flex-1 border border-ishimura-cyan/30 transition-all duration-500 ${isActive ? 'bg-ishimura-cyan' : isDepleting ? 'animate-deplete' : 'bg-transparent'}`}></div>
+                        );
+                    })}
                 </div>
-                <div className="text-[10px] opacity-40 mt-1 tracking-widest">USG_ISHIMURA_OS_v2.5</div>
+                {/* STASIS RIG (Enlarged) */}
+                <div className={`h-32 flex items-center justify-center border border-blue-500/30 bg-black/40 relative overflow-hidden ${depletingStasis.length > 0 ? 'animate-deplete' : ''}`}>
+                    <div className="absolute inset-2 border-2 border-blue-500/30 rounded-full"></div>
+                    <div className="absolute inset-2 border-2 border-blue-500 transition-all duration-500" style={{ clipPath: `conic-gradient(from 0deg, white ${stasisPercent}%, transparent ${stasisPercent}%)` }}></div>
+                </div>
             </div>
-            <nav className="flex-1 py-8">
-                {navItems.map((item) => (
-                    <button
-                        key={item.id}
-                        onClick={() => {
-                            if (item.id === 'bench' && totalInstability >= 100) return;
-                            setActivePage(item.id);
-                        }}
-                        disabled={item.id === 'bench' && totalInstability >= 100}
-                        className={`w-full flex items-center gap-4 px-6 py-4 transition-all duration-300 group ${activePage === item.id
-                            ? 'bg-current/10 border-r-2 border-current'
-                            : 'opacity-40 hover:opacity-80 hover:bg-current/5'
-                            } ${item.id === 'bench' && totalInstability >= 100 ? 'cursor-not-allowed grayscale' : ''}`}
-                    >
-                        {item.id === 'bench' && totalInstability >= 100 ? <Shield size={20} className="text-ishimura-red" /> : <item.icon size={20} className={activePage === item.id ? skinGlow : ''} />}
-                        <span className="font-bold tracking-widest text-sm">{item.id === 'bench' && totalInstability >= 100 ? 'VERROUILLÉ' : item.label}</span>
-                    </button>
-                ))}
-            </nav>
-            <div className="p-6 border-t border-current/10">
-                <div className="flex items-center justify-between text-[10px] opacity-30">
-                    <div className="flex items-center gap-2">
-                        <Cpu size={12} />
-                        <span>NŒUDS: {nodes}</span>
+
+            <div className="flex-1 flex flex-col">
+                <div className="p-6 border-b border-current/20">
+                    <div className={`flex items-center gap-3 ${skinColor}`}>
+                        <Orbit size={24} className={skinGlow} />
+                        <span className="font-bold tracking-[0.2em] text-xl">ISHIMURA</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Activity size={12} />
-                        <span>98%</span>
+                    <div className="text-[10px] opacity-40 mt-1 tracking-widest uppercase">ARMURE_DE_SURVIE_v3.1</div>
+                </div>
+                <nav className="flex-1 py-8">
+                    {navItems.map((item) => (
+                        <button
+                            key={item.id}
+                            onClick={() => {
+                                if (item.id === 'bench' && totalInstability >= 100) return;
+                                setActivePage(item.id);
+                            }}
+                            disabled={item.id === 'bench' && totalInstability >= 100}
+                            className={`w-full flex items-center gap-4 px-6 py-4 transition-all duration-300 group ${activePage === item.id
+                                ? 'bg-current/10 border-r-2 border-current'
+                                : 'opacity-40 hover:opacity-80 hover:bg-current/5'
+                                } ${item.id === 'bench' && totalInstability >= 100 ? 'cursor-not-allowed grayscale' : ''}`}
+                        >
+                            {item.id === 'bench' && totalInstability >= 100 ? <Shield size={20} className="text-ishimura-red" /> : <item.icon size={20} className={activePage === item.id ? skinGlow : ''} />}
+                            <span className="font-bold tracking-widest text-sm">{item.id === 'bench' && totalInstability >= 100 ? 'VERROUILLÉ' : item.label}</span>
+                        </button>
+                    ))}
+                </nav>
+
+                {/* MONOLITH INDICATOR */}
+                <div className="p-6 border-t border-current/10 bg-black/20">
+                    <div className="flex flex-col gap-4">
+                        <div className="flex items-center justify-between text-[10px] opacity-50">
+                            <div className="flex items-center gap-2">
+                                <Cpu size={12} />
+                                <span>NŒUDS: {nodes}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <Activity size={12} />
+                                <span>{monthlyHealth}%</span>
+                            </div>
+                        </div>
+
+                        <div className={`flex flex-col items-center p-3 border border-current/20 ${totalInstability > 80 ? 'border-ishimura-red bg-ishimura-red/5' : ''}`}>
+                            <div className={`mb-2 transition-colors duration-500 relative z-50 ${totalInstability > 80 ? 'text-ishimura-red' : totalInstability > 50 ? 'text-ishimura-amber' : 'text-current'}`}>
+                                <Zap size={32} className={totalInstability > 50 ? 'animate-pulse' : ''} />
+                            </div>
+                            <div className="text-[8px] font-bold tracking-[0.3em] opacity-40 uppercase mb-1">INFLUENCE_MARQUEUR</div>
+                            <div className={`text-xl font-bold italic ${totalInstability > 80 ? 'text-ishimura-red glow-red' : totalInstability > 50 ? 'text-ishimura-amber glow-amber' : ''}`}>
+                                {totalInstability}%
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

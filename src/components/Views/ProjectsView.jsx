@@ -10,10 +10,10 @@ const ProjectsView = ({
     const activeProjects = (data.projects || []).filter(p => showArchived ? true : p.status !== 'archived');
 
     return (
-        <div className="p-8 space-y-8 animate-in slide-in-from-right-4 duration-500">
+        <div className="p-16 space-y-16 animate-in fade-in duration-700">
             <div className="flex justify-between items-center">
-                <div className="flex items-center gap-4">
-                    <h3 className="text-xl font-bold tracking-[0.3em] uppercase">MODULE_DE_GESTION_C.O.R.E</h3>
+                <div className="flex items-center gap-6">
+                    <h3 className="text-2xl font-bold tracking-[0.4em] uppercase">MODULE_DE_GESTION_C.O.R.E</h3>
                     <button
                         onClick={() => setShowArchived(!showArchived)}
                         className={`text-[10px] px-2 py-1 border transition-all ${showArchived ? 'bg-current text-black' : 'opacity-40'}`}
@@ -28,16 +28,14 @@ const ProjectsView = ({
 
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
                 {activeProjects.map(project => {
-                    const mainObjectives = project.mainObjectives || [];
-                    const primarySteps = project.primarySteps || project.linearSteps || [];
-                    const secondarySteps = project.secondarySteps || [];
+                    const primaryObjectives = project.primaryObjectives || project.mainObjectives || [];
+                    const secondaryObjectives = project.secondaryObjectives || project.secondarySteps || [];
 
-                    const doneMain = mainObjectives.filter(s => s.status === 'done').length;
-                    const donePrimary = primarySteps.filter(s => s.status === 'done').length;
-                    const doneSecondary = secondarySteps.filter(s => s.status === 'done').length;
+                    const donePrimary = primaryObjectives.filter(s => s.status === 'done').length;
+                    const doneSecondary = secondaryObjectives.filter(s => s.status === 'done').length;
 
-                    const totalWeightedSteps = (mainObjectives.length * 2) + (primarySteps.length * 2) + secondarySteps.length;
-                    const totalWeightedDone = (doneMain * 2) + (donePrimary * 2) + doneSecondary;
+                    const totalWeightedSteps = (primaryObjectives.length * 2) + secondaryObjectives.length;
+                    const totalWeightedDone = (donePrimary * 2) + doneSecondary;
                     const progress = totalWeightedSteps > 0 ? Math.round((totalWeightedDone / totalWeightedSteps) * 100) : 0;
 
                     const ProjectIcon = icons[project.logoId] || Target;
@@ -47,7 +45,7 @@ const ProjectsView = ({
                             <div className="flex justify-between items-start mb-8">
                                 <div className="flex gap-6">
                                     <div className="p-4 border-2 border-current bg-current/5 relative">
-                                        <ProjectIcon size={32} className="glow-amber" style={{ color: project.color }} />
+                                        <ProjectIcon size={32} className="glow-amber relative z-50" style={{ color: project.color }} />
                                         <div className="absolute -top-2 -right-2 text-[8px] font-bold bg-current text-black px-1">ID_{project.id.toString().slice(-4)}</div>
                                     </div>
                                     <div>
@@ -62,7 +60,14 @@ const ProjectsView = ({
                                     <div className="text-3xl font-bold tracking-tighter italic">{progress}%</div>
                                     <div className="flex gap-2">
                                         <button onClick={() => setEditingProject(project)} className="text-[10px] font-bold tracking-widest opacity-40 hover:opacity-100 border border-current/20 px-2 py-1 hover:bg-current/10 transition-all">CONFIGURER</button>
-                                        <button onClick={() => archiveProject(project.id, project.status !== 'archived')} className="text-[10px] font-bold tracking-widest opacity-40 hover:opacity-100 border border-current/20 px-2 py-1 hover:bg-current/10 transition-all">
+                                        <button
+                                            onClick={() => (progress === 100 || project.status === 'archived') ? archiveProject(project.id, project.status !== 'archived') : null}
+                                            className={`text-[10px] font-bold tracking-widest border border-current/20 px-2 py-1 transition-all ${(progress < 100 && project.status !== 'archived')
+                                                ? 'opacity-10 cursor-not-allowed grayscale'
+                                                : 'opacity-40 hover:opacity-100 hover:bg-current/10'
+                                                }`}
+                                            title={progress < 100 && project.status !== 'archived' ? "COMPLÉTION_100%_REQUISE" : ""}
+                                        >
                                             {project.status === 'archived' ? 'RÉACTIVER' : 'ARCHIVER'}
                                         </button>
                                     </div>
@@ -78,10 +83,10 @@ const ProjectsView = ({
                             <div className="space-y-6">
                                 <div>
                                     <div className="text-[10px] font-bold tracking-[0.3em] opacity-30 mb-3 flex items-center gap-2 uppercase">
-                                        <Target size={12} /> OBJECTIFS_STRATÉGIQUES
+                                        <Target size={12} /> OBJECTIFS_PRIMAIRES
                                     </div>
                                     <div className="grid grid-cols-1 gap-2">
-                                        {mainObjectives.map(obj => (
+                                        {primaryObjectives.map(obj => (
                                             <div key={obj.id} className={`p-3 border ${obj.status === 'done' ? 'border-ishimura-green/30 bg-ishimura-green/5' : 'border-current/10 bg-black/20'} flex items-center justify-between transition-all`}>
                                                 <span className={`text-xs font-bold tracking-wide ${obj.status === 'done' ? 'text-ishimura-green/60 line-through' : ''}`}>{obj.text}</span>
                                                 {obj.status === 'done' && <CheckCircle2 size={14} className="text-ishimura-green" />}
@@ -89,6 +94,22 @@ const ProjectsView = ({
                                         ))}
                                     </div>
                                 </div>
+
+                                {secondaryObjectives.length > 0 && (
+                                    <div>
+                                        <div className="text-[10px] font-bold tracking-[0.3em] opacity-30 mb-3 flex items-center gap-2 uppercase">
+                                            <Construction size={12} /> OBJECTIFS_SECONDAIRES
+                                        </div>
+                                        <div className="grid grid-cols-1 gap-2">
+                                            {secondaryObjectives.map(obj => (
+                                                <div key={obj.id} className={`p-3 border ${obj.status === 'done' ? 'border-ishimura-green/30 bg-ishimura-green/5' : 'border-current/10 bg-black/20'} flex items-center justify-between transition-all`}>
+                                                    <span className={`text-xs font-bold tracking-wide ${obj.status === 'done' ? 'text-ishimura-green/60 line-through' : ''}`}>{obj.text}</span>
+                                                    {obj.status === 'done' && <CheckCircle2 size={14} className="text-ishimura-green" />}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
 
                             {/* Background Decoration */}

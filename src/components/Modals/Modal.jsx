@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 
 const Modal = ({ isOpen, onClose, onConfirm, title, defaultValue = "", activeSkin }) => {
+    const inputRef = useRef(null);
     if (!isOpen) return null;
 
     const skinColor = activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber';
@@ -13,6 +14,7 @@ const Modal = ({ isOpen, onClose, onConfirm, title, defaultValue = "", activeSki
             <div className={`w-full max-w-md industrial-border bg-black/90 shadow-2xl ${skinBorder} p-8 relative overflow-hidden`}>
                 <h3 className={`text-xl font-bold mb-8 tracking-widest ${skinColor} uppercase`}>{title}</h3>
                 <input
+                    ref={inputRef}
                     autoFocus
                     type="text"
                     defaultValue={defaultValue}
@@ -29,8 +31,10 @@ const Modal = ({ isOpen, onClose, onConfirm, title, defaultValue = "", activeSki
                     <button onClick={onClose} className="px-6 py-2 text-[10px] font-bold tracking-widest opacity-40 hover:opacity-100 uppercase">ANNULER</button>
                     <button
                         onClick={() => {
-                            const val = document.querySelector('input').value;
-                            onConfirm(val);
+                            if (inputRef.current) {
+                                onConfirm(inputRef.current.value);
+                                inputRef.current.value = '';
+                            }
                         }}
                         className={`px-8 py-3 ${skinBg} text-black font-bold text-xs tracking-widest hover:opacity-80 transition-all flex items-center gap-2 shadow-neon-amber`}
                     >

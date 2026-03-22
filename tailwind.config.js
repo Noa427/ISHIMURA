@@ -13,7 +13,7 @@ export default {
                     green: "#00ff9f", // Medical
                     amber: "#ff9d00", // Dead Space 1 Industrial Orange/Amber
                     red: "#ff003c", // Danger
-                    gray: "#1a1a1a", // Dark industrial gray
+                    gray: "#9ca3af", // Lighter industrial gray for visibility
                     metal: "#2d2d2d", // Metallic surface
                 }
             },
