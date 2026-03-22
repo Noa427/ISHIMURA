@@ -572,6 +572,24 @@ const App = () => {
                 />
             );
             case 'projets': return <ProjectsView data={data} showArchived={showArchived} setShowArchived={setShowArchived} handleAddProject={handleAddProject} setEditingProject={setEditingProject} archiveProject={archiveProject} icons={icons} palette={palette} importances={importances} />;
+            case 'validation': return <ProjectValidator 
+                project={trackingProject} 
+                onValidate={(objId) => {
+                    const project = data.projects.find(p => p.id === trackingProject.id);
+                    const objIndex = project.mainObjectives.findIndex(o => o.id === objId);
+                    const newObjectives = [...project.mainObjectives];
+                    newObjectives[objIndex] = { ...newObjectives[objIndex], status: 'DONE' };
+                    setData(prev => ({
+                        ...prev,
+                        projects: prev.projects.map(p => 
+                            p.id === project.id 
+                                ? { ...p, mainObjectives: newObjectives }
+                                : p
+                        )
+                    }));
+                }}
+                onBack={() => setActivePage('projets')}
+            />;
             case 'calendrier': return <CalendarView currentDate={currentDate} setCurrentDate={setCurrentDate} data={data} formatDate={formatDate} setActivePage={setActivePage} />;
             case 'journal': return <JournalView data={data} logView={logView} setLogView={setLogView} setActivePage={setActivePage} setCurrentDate={setCurrentDate} />;
             case 'stats': return <StatsView data={data} statsView={statsView} setStatsView={setStatsView} STATUSES={STATUSES} />;

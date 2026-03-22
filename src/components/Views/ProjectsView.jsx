@@ -67,7 +67,10 @@ const ProjectsView = ({
                                             </button>
                                             {(project.mainObjectives || []).length > 0 && (
                                                 <button
-                                                    onClick={() => setActivePage('validation')}
+                                                    onClick={() => {
+                                                        setTrackingProject(project);
+                                                        setActivePage('validation');
+                                                    }}
                                                     className="text-[10px] font-bold tracking-widest border border-current/20 px-2 py-1 hover:bg-current/10 transition-all cursor-pointer pointer-events-auto relative z-[99]"
                                                 >
                                                     VALIDER
@@ -76,7 +79,12 @@ const ProjectsView = ({
                                         </div>
                                         <button
                                             onClick={() => archiveProject(project.id, project.status !== 'archived')}
-                                            className="text-[10px] font-bold tracking-widest border border-current/20 px-2 py-1 hover:bg-current/10 transition-all cursor-pointer pointer-events-auto relative z-[100]"
+                                            disabled={!project.mainObjectives.every(o => o.status === 'DONE')}
+                                            className={`text-[10px] font-bold tracking-widest border border-current/20 px-2 py-1 hover:bg-current/10 transition-all relative z-[100] ${
+                                                project.mainObjectives.every(o => o.status === 'DONE') 
+                                                    ? 'cursor-pointer'
+                                                    : 'opacity-20 cursor-not-allowed'
+                                            }`}
                                         >
                                             {project.status === 'archived' ? 'RÉACTIVER' : 'ARCHIVER'}
                                         </button>
@@ -84,13 +92,21 @@ const ProjectsView = ({
                                 </div>
                             </div>
 
-                            <div className="w-full bg-current/5 h-2 mb-8 relative overflow-hidden">
-                                <div className="h-full transition-all duration-1000 relative" style={{ width: `${progress}%`, backgroundColor: project.color, boxShadow: `0 0 15px ${project.color}` }}>
-                                    <div className="absolute top-0 left-0 w-full h-full scanline-move opacity-30"></div>
-                                </div>
+                            {/* Progress Bar (Segmented Style) */}
+                            <div className="flex gap-px h-2 mb-8">
+                                {project.mainObjectives.map((obj, i) => (
+                                    <div 
+                                        key={i}
+                                        className={`flex-1 transition-all duration-300 ${obj.status === 'DONE' 
+                                            ? 'bg-'+(project.color || 'current') 
+                                            : 'bg-white/10'
+                                        }`}
+                                    />
+                                ))}
                             </div>
-
-                            {/* RIG Progress Bar */}
+                            <div className="text-xs opacity-30 mb-4">
+                                {project.mainObjectives.filter(o => o.status === 'DONE').length}/{project.mainObjectives.length} VALIDÉ{S}
+                            </div>
                             <div className="grid grid-cols-10 gap-1 h-4 mt-4 mb-8">
                                 {Array.from({ length: 10 }).map((_, i) => (
                                     <div 
