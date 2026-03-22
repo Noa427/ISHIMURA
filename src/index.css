@@ -59,14 +59,15 @@ html, body, #root, main {
 }
 
 /* Moving Scanline Removed */
-.scanline-move {
-  display: none;
-  pointer-events: none;
-}
-
-/* Noise Grain Effect Removed */
-.noise {
-  display: none;
+.scanline-move,
+.noise, 
+.crt-overlay,
+.scanline-move *, 
+.noise *, 
+.crt-overlay * {
+    pointer-events: none !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
 }
 
 /* ORIGIN industrial-border */
