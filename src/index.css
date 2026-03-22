@@ -52,12 +52,27 @@ html,
   display: none;
 }
 
-/* Industrial Frame */
-.industrial-border {
+/* ORIGIN industrial-border */
+/* .industrial-border {
   border: 1px solid rgba(0, 243, 255, 0.2);
   background: linear-gradient(135deg, rgba(60, 60, 60, 0.95) 0%, rgba(40, 40, 40, 0.98) 100%);
   box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.7);
   position: relative;
+} */
+
+/* Nouvelle version avec transparence et effets de bordure */
+.industrial-border {
+  position: relative;
+  background: rgba(20, 20, 20, 0.4);
+  border: 1px solid transparent;
+  border-image: linear-gradient(
+    135deg,
+    rgba(0, 243, 255, 0.2) 0%,
+    rgba(0, 243, 255, 0.1) 100%
+  ) 1;
+  box-shadow: 
+    inset 0 0 20px rgba(0, 0, 0, 0.7),
+    0 0 20px rgba(0, 243, 255, 0.1);
 }
 
 .industrial-border::before {
@@ -69,6 +84,7 @@ html,
   height: 10px;
   border-top: 2px solid currentColor;
   border-left: 2px solid currentColor;
+  z-index: 1;
 }
 
 .industrial-border::after {
@@ -80,6 +96,13 @@ html,
   height: 10px;
   border-bottom: 2px solid currentColor;
   border-right: 2px solid currentColor;
+  z-index: 1;
+}
+
+/* Assure que les icônes enfants sont au-dessus */
+.industrial-border > * {
+  position: relative;
+  z-index: 2;
 }
 
 /* Stasis Effect (Functional) */
