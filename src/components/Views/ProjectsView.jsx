@@ -16,7 +16,7 @@ const ProjectsView = ({
                     <h3 className="text-2xl font-bold tracking-[0.4em] uppercase">MODULE_DE_GESTION_C.O.R.E</h3>
                     <button
                         onClick={() => setShowArchived(!showArchived)}
-                        className={`text-[10px] px-2 py-1 border transition-all ${showArchived ? 'bg-current text-ishimura-cyan' : 'opacity-40'}`}
+                        className={`text-[10px] px-2 py-1 border border-ishimura-cyan/40 text-ishimura-cyan hover:bg-ishimura-cyan/10 transition-all ${showArchived ? 'bg-ishimura-cyan/10' : 'opacity-60'}`}
                     >
                         {showArchived ? 'MASQUER_ARCHIVES' : 'VOIR_ARCHIVES'}
                     </button>
