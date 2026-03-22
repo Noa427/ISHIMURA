@@ -106,7 +106,7 @@ const ProjectsView = ({
                                 )) || null}
                             </div>
                             <div className="text-xs opacity-30 mb-4">
-                                {(project.mainObjectives?.filter(o => o.status === 'DONE').length || 0)}/{(project.mainObjectives?.length || 0)} VALIDÉ{S}
+                                {(project.mainObjectives?.filter(o => o.status === 'DONE').length || 0)}/{(project.mainObjectives?.length || 0)} VALIDÉS
                             </div>
                             <div className="text-xs opacity-30 mb-4">
                                 {project.mainObjectives.filter(o => o.status === 'DONE').length}/{project.mainObjectives.length} VALIDÉ{S}
