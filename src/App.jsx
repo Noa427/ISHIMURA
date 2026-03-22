@@ -22,6 +22,7 @@ import PreferencesView from './components/Views/PreferencesView';
 import Modal from './components/Modals/Modal';
 import ConfirmModal from './components/Modals/ConfirmModal';
 import AlertModal from './components/Modals/AlertModal';
+import ProjectEditor from './components/ProjectEditor';
 
 // --- CONSTANTS ---
 const STATUSES = [
@@ -603,7 +604,21 @@ const App = () => {
             )}
             <div className="fixed inset-0 z-[50] pointer-events-none select-none crt-overlay"></div>
 
-            {/* Project Editor removed as per user request */}
+            {editingProject && (
+                <ProjectEditor 
+                    project={editingProject}
+                    onSave={saveProject} 
+                    onClose={() => setEditingProject(null)}
+                    onDelete={() => {
+                        setProjectToDelete(editingProject.id);
+                        setIsDeleteModalOpen(true);
+                    }} 
+                    colors={palette}
+                    icons={icons}
+                    activeSkin={data.settings.activeSkin}
+                    importances={importances}
+                />
+            )}
             <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onConfirm={handleConfirmSlot} title="ENTRÉE_REQUISE : CRÉNEAU_HORAIRE" defaultValue="08:00" activeSkin={data.settings.activeSkin} />
             <ConfirmModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={confirmDeleteProject} title="ALERTE_DE_TERMINATION" message="ÊTES-VOUS_SÛR_DE_VOULOIR_SUPPRIMER_CE_PROJET ? CETTE_ACTION_EST_IRRÉVERSIBLE." activeSkin={data.settings.activeSkin} />
             <AlertModal isOpen={alertConfig.isOpen} onClose={() => setAlertConfig({ ...alertConfig, isOpen: false })} title={alertConfig.title} message={alertConfig.message} activeSkin={data.settings.activeSkin} />
