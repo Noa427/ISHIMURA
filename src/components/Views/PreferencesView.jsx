@@ -69,6 +69,25 @@ const PreferencesView = ({ settings, updateSettings }) => {
                 </div>
             </section>
 
+            <section className="p-6 border border-current/20 space-y-4">
+                <div className="flex items-center gap-3 font-bold tracking-widest text-xs uppercase">
+                    <Shield size={16} /> CONTRAT_D'ÉQUIPAGE
+                </div>
+                <p className="text-[10px] opacity-50 leading-relaxed uppercase">
+                    ACTIVE_LE_SYSTÈME_D'ENGAGEMENT_HEBDOMADAIRE. DÉSACTIVER_SUPPRIME_LA_CARTE_DU_DASHBOARD.
+                </p>
+                <button
+                    onClick={() => updateSettings({ pactEnabled: !settings.pactEnabled })}
+                    className={`flex items-center gap-3 px-4 py-2 border text-[10px] font-bold tracking-widest transition-all ${settings.pactEnabled !== false
+                            ? 'border-ishimura-green/40 text-ishimura-green bg-ishimura-green/10'
+                            : 'border-current/20 opacity-40'
+                        }`}
+                >
+                    <div className={`w-2 h-2 rounded-full ${settings.pactEnabled !== false ? 'bg-ishimura-green glow-green' : 'bg-current/30'}`} />
+                    {settings.pactEnabled !== false ? 'ACTIVÉ' : 'DÉSACTIVÉ'}
+                </button>
+            </section>
+
             <section className="p-8 border border-ishimura-red/20 bg-ishimura-red/5 space-y-4">
                 <div className="flex items-center gap-3 text-ishimura-red font-bold tracking-widest text-xs uppercase">
                     <Shield size={16} /> PROTOCOLE_DE_SÉCURITÉ

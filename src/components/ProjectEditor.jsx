@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import {
-    X, Trash2, Save, ChevronDown, ChevronUp, List, 
-    CheckCircle, Target, Zap, Shield, Orbit, Brain, 
+    X, Trash2, Save, ChevronDown, ChevronUp, List,
+    CheckCircle, Target, Zap, Shield, Orbit, Brain,
     Construction, Flame, Satellite, Biohazard, Diamond
 } from 'lucide-react';
 
-const ProjectEditor = ({ 
-    project, onSave, onClose, onDelete, colors, icons, 
-    activeSkin, importances 
+const ProjectEditor = ({
+    project, onSave, onClose, onDelete, colors, icons,
+    activeSkin, importances
 }) => {
     const [formData, setFormData] = useState(project);
 
@@ -16,8 +16,8 @@ const ProjectEditor = ({
     }, []);
 
     return (
-        <div className="fixed inset-0 z-[1000] bg-black/90 backdrop-blur-xl flex items-center justify-center p-8 pointer-events-auto">
-            <div className={`w-full max-w-4xl industrial-border ${activeSkin === 'cyan' ? 'border-ishimura-cyan' : 'border-ishimura-amber'} bg-black p-8 relative max-h-[90vh] overflow-y-auto`}>
+        <div className="fixed inset-0 z-[1000] backdrop-blur-xl flex items-center justify-center p-8 pointer-events-auto" style={{ backgroundColor: 'var(--theme-bg-modal)' }}>
+            <div className={`w-full max-w-4xl industrial-border ${activeSkin === 'cyan' ? 'border-ishimura-cyan' : 'border-ishimura-amber'} p-8 relative max-h-[90vh] overflow-y-auto`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
                 <div className="flex justify-between items-start mb-8">
                     <h2 className="text-2xl font-bold tracking-[0.2em] uppercase">ÉDITEUR_C.O.R.E</h2>
                     <div className="flex gap-4">
@@ -40,8 +40,9 @@ const ProjectEditor = ({
                                 <input
                                     type="text"
                                     value={formData.name}
-                                    onChange={(e) => setFormData({...formData, name: e.target.value})}
-                                    className="w-full bg-black border border-current px-4 py-2 font-bold tracking-wider mb-6"
+                                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                    className="w-full border border-current px-4 py-2 font-bold tracking-wider mb-6"
+                                    style={{ backgroundColor: 'var(--theme-bg-input)' }}
                                 />
 
                                 {/* Liste ordonnable des objectifs */}
@@ -51,9 +52,10 @@ const ProjectEditor = ({
                                     </label>
                                     <div className="space-y-2">
                                         {formData.mainObjectives.map((obj, index) => (
-                                            <div 
+                                            <div
                                                 key={obj.id}
-                                                className="flex items-center gap-4 px-4 py-3 bg-black/30 border border-current/20"
+                                                className="flex items-center gap-4 px-4 py-3 border border-current/20"
+                                                style={{ backgroundColor: 'var(--theme-bg-secondary)' }}
                                                 draggable
                                                 onDragStart={(e) => e.dataTransfer.setData('text/plain', index)}
                                                 onDragOver={(e) => e.preventDefault()}
@@ -65,17 +67,17 @@ const ProjectEditor = ({
                                                         const newObjectives = [...formData.mainObjectives];
                                                         const [moved] = newObjectives.splice(fromIndex, 1);
                                                         newObjectives.splice(toIndex, 0, moved);
-                                                        setFormData({...formData, mainObjectives: newObjectives});
+                                                        setFormData({ ...formData, mainObjectives: newObjectives });
                                                     }
                                                 }}
                                             >
                                                 <span className="text-[10px] font-bold tracking-widest opacity-30">{index + 1}</span>
                                                 <div className="flex-1 text-sm">{obj.text}</div>
-                                                <button 
+                                                <button
                                                     onClick={() => {
                                                         const newObjectives = [...formData.mainObjectives];
                                                         newObjectives.splice(index, 1);
-                                                        setFormData({...formData, mainObjectives: newObjectives});
+                                                        setFormData({ ...formData, mainObjectives: newObjectives });
                                                     }}
                                                     className="text-ishimura-red/40 hover:text-ishimura-red"
                                                 >
@@ -112,12 +114,11 @@ const ProjectEditor = ({
                                     {importances.map(imp => (
                                         <button
                                             key={imp.id}
-                                            onClick={() => setFormData({...formData, importance: imp.id})}
-                                            className={`text-[10px] px-2 py-1 border transition-all ${
-                                                formData.importance === imp.id 
-                                                    ? 'bg-current text-black' 
+                                            onClick={() => setFormData({ ...formData, importance: imp.id })}
+                                            className={`text-[10px] px-2 py-1 border transition-all ${formData.importance === imp.id
+                                                    ? 'bg-current text-black'
                                                     : 'border-current/10 hover:border-current'
-                                            }`}
+                                                }`}
                                         >
                                             {imp.label}
                                         </button>
@@ -125,7 +126,7 @@ const ProjectEditor = ({
                                 </div>
                             </div>
                         </div>
-                        
+
                         {/* Section droite (boutons d'action) */}
                         <div className="flex flex-col gap-4">
                             <button
@@ -133,11 +134,10 @@ const ProjectEditor = ({
                                     onSave(formData);
                                     onClose();
                                 }}
-                                className={`flex items-center justify-center gap-2 px-4 py-3 ${
-                                    activeSkin === 'cyan' 
+                                className={`flex items-center justify-center gap-2 px-4 py-3 ${activeSkin === 'cyan'
                                         ? 'bg-ishimura-cyan text-black'
                                         : 'bg-ishimura-amber text-black'
-                                } font-bold tracking-widest`}
+                                    } font-bold tracking-widest`}
                             >
                                 <Save size={18} /> SAUVEGARDER
                             </button>

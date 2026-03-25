@@ -10,15 +10,16 @@ const Modal = ({ isOpen, onClose, onConfirm, title, defaultValue = "", activeSki
     const skinBg = activeSkin === 'cyan' ? 'bg-ishimura-cyan' : 'bg-ishimura-amber';
 
     return (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-300">
-            <div className={`w-full max-w-md industrial-border bg-black/90 shadow-2xl ${skinBorder} p-8 relative overflow-hidden pointer-events-auto`}>
+        <div className="fixed inset-0 z-[120] flex items-center justify-center backdrop-blur-md p-4 animate-in fade-in duration-300" style={{ backgroundColor: 'var(--theme-bg-modal)' }}>
+            <div className={`w-full max-w-md industrial-border shadow-2xl ${skinBorder} p-8 relative overflow-hidden pointer-events-auto`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
                 <h3 className={`text-xl font-bold mb-8 tracking-widest ${skinColor} uppercase`}>{title}</h3>
                 <input
                     ref={inputRef}
                     autoFocus
                     type="text"
                     defaultValue={defaultValue}
-                    className={`w-full bg-black/40 border-b-2 ${skinBorder} p-4 text-xl focus:outline-none ${skinColor} placeholder:opacity-10 mb-8`}
+                    className={`w-full border-b-2 ${skinBorder} p-4 text-xl focus:outline-none ${skinColor} placeholder:opacity-10 mb-8`}
+                    style={{ backgroundColor: 'var(--theme-bg-input)' }}
                     onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                             onConfirm(e.target.value);

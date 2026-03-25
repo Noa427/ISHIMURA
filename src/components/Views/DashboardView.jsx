@@ -1,15 +1,17 @@
 import React from 'react';
 import { Activity } from 'lucide-react';
+import WeeklyPactCard from '../WeeklyPactCard';
 
-const DashboardView = ({ todayData, coreScore, stasisTimer, setStasisTimer, setIsStasisActive, monthlyHealth }) => {
+const DashboardView = ({
+    todayData, coreScore, stasisTimer, setStasisTimer, setIsStasisActive, monthlyHealth,
+    weeklyPact, onSavePactCommitments, onTogglePactCommitment, onOpenPactReview, activeSkin
+}) => {
     const failureCount = todayData.slots.reduce((acc, s) => acc + s.objectives.filter(o => o.status === 'ÉCHEC').length, 0);
     const hasFailures = failureCount > 0;
-
 
     return (
         <div className="p-8 space-y-8 animate-in fade-in duration-500">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* ... existing stats ... */}
                 <div className="industrial-border p-6 flex flex-col justify-between min-h-[160px]">
                     <div className="text-xs opacity-50 tracking-widest mb-2">PUISSANCE_C.O.R.E</div>
                     <div className={`text-5xl font-bold ${coreScore > 50 ? 'text-ishimura-green glow-green' : 'text-ishimura-amber glow-amber'}`}>{coreScore}%</div>
@@ -36,6 +38,14 @@ const DashboardView = ({ todayData, coreScore, stasisTimer, setStasisTimer, setI
                 </div>
             </div>
 
+            {/* Weekly Pact Card */}
+            <WeeklyPactCard
+                weeklyPact={weeklyPact}
+                onSaveCommitments={onSavePactCommitments}
+                onToggleCommitment={onTogglePactCommitment}
+                onOpenReview={onOpenPactReview}
+                activeSkin={activeSkin}
+            />
 
             <div className="industrial-border p-8">
                 <h3 className="text-xl font-bold mb-6 tracking-widest flex items-center gap-3">

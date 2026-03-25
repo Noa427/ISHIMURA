@@ -23,20 +23,26 @@ import ProjectEditor from './components/Views/ProjectEditor';
 import Modal from './components/Modals/Modal';
 import ConfirmModal from './components/Modals/ConfirmModal';
 import AlertModal from './components/Modals/AlertModal';
+import PactReviewModal from './components/Modals/PactReviewModal';
+import WeeklyPactCard from './components/WeeklyPactCard';
+
+// --- HOOKS & UTILS ---
+import { useGameMechanics } from './hooks/useGameMechanics';
+import { formatDate, getWeekNumber } from './utils/calculations';
 
 // --- CONSTANTS ---
 const STATUSES = [
     { id: 'TODO', label: 'À_FAIRE', color: 'text-ishimura-gray brightness-150', glow: '', border: 'border-ishimura-gray/50', weight: 0, marker: 0 },
     { id: 'PROCESS', label: 'EN_COURS', color: 'text-ishimura-amber brightness-125', glow: 'glow-amber shadow-neon-amber', border: 'border-ishimura-amber/70', weight: 0, marker: 0 },
     { id: 'STABLE', label: 'STABLE', color: 'text-ishimura-green', glow: 'glow-green shadow-neon-green', border: 'border-ishimura-green/50', weight: 1.0, marker: -5 },
-    { id: 'BOF', label: 'BOF', color: 'text-ishimura-amber', glow: 'glow-amber shadow-neon-amber', border: 'border-ishimura-amber/50', weight: 0.2, marker: 2 },
+    { id: 'BOF', label: 'BOF', color: 'text-ishimura-amber', glow: 'glow-amber shadow-neon-amber', border: 'border-ishimura-amber/50', weight: 0.2, marker: 1 },
     { id: 'ÉCHEC', label: 'ÉCHEC', color: 'text-ishimura-red', glow: 'glow-red shadow-neon-red', border: 'border-ishimura-red/50', weight: -0.5, marker: 15 },
 ];
 
 const DEFAULT_SLOTS = ["09:00", "12:00", "17:00", "22:00"];
 
 // --- UTILS ---
-const formatDate = (date) => date.toISOString().split('T')[0];
+// Moved to src/utils/calculations.js
 
 const App = () => {
     const [activePage, setActivePage] = useState('accueil');
@@ -61,6 +67,7 @@ const App = () => {
     const [alertConfig, setAlertConfig] = useState({ isOpen: false, title: '', message: '' });
     const [statsView, setStatsView] = useState('semaine');
     const [stasisFocus, setStasisFocus] = useState(null); // { type: 'obj' | 'param', id: number }
+    const [isPactReviewOpen, setIsPactReviewOpen] = useState(false);
 
     useEffect(() => {
         setParamInputText('');
@@ -81,10 +88,13 @@ const App = () => {
                     { id: 2, text: "STABILITÉ_MENTALE", scope: 'ALWAYS' },
                     { id: 3, text: "RÉSERVES_O2", scope: 'ALWAYS' }
                 ],
+                selectedTheme: 'clarke',
                 ...(parsed?.settings || {})
             },
             history: parsed?.history || {},
-            projects: parsed?.projects || []
+            projects: parsed?.projects || [],
+            weeklyPact: parsed?.weeklyPact || null,
+            pactHistory: parsed?.pactHistory || []
         };
         return initial;
     });
@@ -93,7 +103,113 @@ const App = () => {
         localStorage.setItem('ishimura_v2_data', JSON.stringify(data));
     }, [data]);
 
-    // --- AUTO-SANCTION LOGIC (Midnight Protocol) ---
+    const { calculateCoreScore, calculateMarkerInfluence, calculateRigHealth, calculateNodeRewards, calculateRigTrend } = useGameMechanics(data);
+
+    // --- THEME APPLICATION ---
+    useEffect(() => {
+        if (data.settings.selectedTheme === 'brennan') {
+            document.documentElement.classList.add('theme-brennan');
+        } else {
+            document.documentElement.classList.remove('theme-brennan');
+        }
+    }, [data.settings.selectedTheme]);
+
+    // --- HELPER: Get the Monday of any given date ---
+    const getMondayDate = (date) => {
+        const d = new Date(date);
+        const day = d.getDay();
+        const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+        d.setDate(diff);
+        return formatDate(d);
+    };
+
+    // --- WEEKLY PACT: Check for week transition ---
+    useEffect(() => {
+        const todayMonday = getMondayDate(new Date());
+        const pact = data.weeklyPact;
+
+        if (!pact) {
+            // No pact yet – initialize one
+            setData(prev => ({
+                ...prev,
+                weeklyPact: { weekStart: todayMonday, commitments: [], reviewSubmitted: true, pendingReview: false, weekClosed: false, reviewText: '' }
+            }));
+            return;
+        }
+
+        if (pact.weekStart !== todayMonday) {
+            // New week! Finalize old pact
+            const commitments = pact.commitments || [];
+            const completedCount = commitments.filter(c => c.completed).length;
+            const allCompleted = commitments.length > 0 && completedCount === commitments.length;
+
+            // Archive old pact
+            const archivedPact = {
+                weekStart: pact.weekStart,
+                commitments,
+                reviewText: pact.reviewText || '',
+                completedCount,
+                total: commitments.length,
+                allCompleted
+            };
+
+            // Reward nodes if all completed
+            const nodesToAdd = allCompleted ? 2 : 0;
+
+            // New pact for this week (blocked if review needed)
+            const newPact = {
+                weekStart: todayMonday,
+                commitments: [],
+                reviewSubmitted: allCompleted, // only not submitted if failed
+                pendingReview: !allCompleted && commitments.length > 0,
+                weekClosed: false,
+                reviewText: ''
+            };
+
+            setData(prev => ({
+                ...prev,
+                settings: { ...prev.settings, nodes: (prev.settings.nodes || 0) + nodesToAdd },
+                weeklyPact: newPact,
+                pactHistory: [archivedPact, ...(prev.pactHistory || [])]
+            }));
+
+            if (nodesToAdd > 0) {
+                setAlertConfig({ isOpen: true, title: 'CONTRAT_HONORÉ', message: `PROTOCOLE_ÉQUIPAGE_VALIDÉ — +2 NŒUDS_ACQUIS` });
+            } else if (!allCompleted && commitments.length > 0) {
+                setIsPactReviewOpen(true);
+            }
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [data.weeklyPact?.weekStart]);
+
+    // --- PACT HANDLERS ---
+    const handleSavePactCommitments = (commitments) => {
+        setData(prev => ({
+            ...prev,
+            weeklyPact: { ...prev.weeklyPact, commitments }
+        }));
+    };
+
+    const handleTogglePactCommitment = (id) => {
+        setData(prev => ({
+            ...prev,
+            weeklyPact: {
+                ...prev.weeklyPact,
+                commitments: (prev.weeklyPact?.commitments || []).map(c =>
+                    c.id === id ? { ...c, completed: !c.completed } : c
+                )
+            }
+        }));
+    };
+
+    const handleSubmitPactReview = (reviewText) => {
+        setData(prev => ({
+            ...prev,
+            weeklyPact: { ...prev.weeklyPact, reviewSubmitted: true, pendingReview: false, reviewText }
+        }));
+        setIsPactReviewOpen(false);
+    };
+
     useEffect(() => {
         const historyEntries = Object.entries(data.history);
         const today = formatDate(new Date());
@@ -264,13 +380,7 @@ const App = () => {
         updateTodayData({ ...todayData, slots: newSlots });
     };
 
-    const getWeekNumber = (d) => {
-        d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-        d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
-        var yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-        var weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
-        return weekNo;
-    };
+    // Moved to src/utils/calculations.js
 
     const closeDayManually = () => {
         const allStatuses = [];
@@ -291,15 +401,7 @@ const App = () => {
         });
 
         const isPerfect = allStatuses.every(s => s === 'STABLE') && allStatuses.length > 0;
-        let nodesToAdd = 0;
-        let newStreak = data.settings.stasisStreak || 0;
-
-        if (isPerfect) {
-            newStreak += 1;
-            nodesToAdd = newStreak >= 3 ? 2 : 1;
-        } else {
-            newStreak = 0;
-        }
+        const { nodesToAdd, newStreak } = calculateNodeRewards(data.settings.stasisStreak || 0, isPerfect);
 
         setData(prev => ({
             ...prev,
@@ -327,15 +429,7 @@ const App = () => {
         }
 
         const isPerfect = allStatuses.every(s => s === 'STABLE') && allStatuses.length > 0;
-        let nodesToAdd = 0;
-        let newStreak = data.settings.stasisStreak || 0;
-
-        if (isPerfect) {
-            newStreak += 1;
-            nodesToAdd = newStreak >= 3 ? 2 : 1;
-        } else {
-            newStreak = 0;
-        }
+        const { nodesToAdd, newStreak } = calculateNodeRewards(data.settings.stasisStreak || 0, isPerfect);
 
         setData(prev => ({
             ...prev,
@@ -379,93 +473,10 @@ const App = () => {
     };
 
     // --- CALCULATIONS ---
-    const calculateCoreScore = useCallback(() => {
-        const activeProjects = (data.projects || []).filter(p => p.status !== 'archived');
-        if (activeProjects.length === 0) return 0;
-        const multipliers = { STANDARD: 1, INFESTATION: 2, CONVERGENCE: 3 };
-        const now = Date.now();
-
-        const totalWeightedProgress = activeProjects.reduce((acc, p) => {
-            const mainObjectives = p.mainObjectives || [];
-            const primarySteps = p.primarySteps || [];
-            const secondarySteps = p.secondarySteps || [];
-            const doneMain = mainObjectives.filter(s => s.status === 'done').length;
-            const donePrimary = primarySteps.filter(s => s.status === 'done').length;
-            const doneSecondary = secondarySteps.filter(s => s.status === 'done').length;
-            const totalWeightedSteps = (mainObjectives.length * 2) + (primarySteps.length * 2) + secondarySteps.length;
-            const totalWeightedDone = (doneMain * 2) + (donePrimary * 2) + doneSecondary;
-            const progress = totalWeightedSteps > 0 ? (totalWeightedDone / totalWeightedSteps) : 0;
-
-            const hoursSinceModified = (now - (p.lastModified || now)) / (1000 * 60 * 60);
-            let recencyFactor = 1.0;
-            if (hoursSinceModified > 48) recencyFactor = 0.5;
-            if (hoursSinceModified > 72) recencyFactor = 0.2;
-            if (hoursSinceModified > 96) recencyFactor = 0;
-
-            return acc + (progress * multipliers[p.importance || 'STANDARD'] * recencyFactor);
-        }, 0);
-        const maxPossible = activeProjects.reduce((acc, p) => acc + multipliers[p.importance || 'STANDARD'], 0);
-        return Math.round((totalWeightedProgress / maxPossible) * 100);
-    }, [data.projects]);
-
-    const calculateMarkerInfluence = (dayData) => {
-        if (!dayData) return 0;
-        let influence = 0;
-        dayData.slots.forEach(slot => {
-            const slotMultiplier = slot.importance === 'CONVERGENCE' ? 3 : slot.importance === 'INFESTATION' ? 2 : 1;
-            slot.objectives.forEach(obj => {
-                const markerValue = (STATUSES.find(s => s.id === obj.status) || STATUSES[0]).marker;
-                influence += markerValue * slotMultiplier;
-            });
-            Object.values(slot.parameterStatuses || {}).forEach(st => {
-                const markerValue = (STATUSES.find(s => s.id === st) || STATUSES[0]).marker;
-                influence += markerValue * slotMultiplier;
-            });
-        });
-        return Math.max(0, Math.min(100, influence));
-    };
-
-    const calculateEntropy = (dayData) => {
-        if (!dayData) return 0;
-        let entropy = 0;
-        dayData.slots.forEach(slot => {
-            const slotMultiplier = slot.importance === 'CONVERGENCE' ? 3 : slot.importance === 'INFESTATION' ? 2 : 1;
-            slot.objectives.forEach(obj => {
-                const weight = (STATUSES.find(s => s.id === obj.status) || STATUSES[0]).weight;
-                entropy += weight * slotMultiplier;
-            });
-            Object.values(slot.parameterStatuses || {}).forEach(st => {
-                const weight = (STATUSES.find(s => s.id === st) || STATUSES[0]).weight;
-                entropy += weight * slotMultiplier;
-            });
-        });
-        return entropy;
-    };
-
-    const calculateMonthlyHealth = useCallback(() => {
-        const historyEntries = Object.entries(data.history);
-        const now = new Date();
-        const monthAgo = new Date();
-        monthAgo.setMonth(now.getMonth() - 1);
-
-        const relevantDays = historyEntries.filter(([date]) => new Date(date) >= monthAgo).map(([_, day]) => day);
-        if (relevantDays.length === 0) return 100;
-
-        let totalItems = 0;
-        let stableItems = 0;
-        relevantDays.forEach(day => {
-            day.slots.forEach(slot => {
-                totalItems += slot.objectives.length + Object.keys(slot.parameterStatuses || {}).length;
-                stableItems += slot.objectives.filter(o => o.status === 'STABLE').length + Object.values(slot.parameterStatuses || {}).filter(st => st === 'STABLE').length;
-            });
-        });
-
-        return totalItems > 0 ? Math.round((stableItems / totalItems) * 100) : 100;
-    }, [data.history]);
-
     const coreScore = calculateCoreScore();
     const markerInfluence = calculateMarkerInfluence(todayData);
-    const monthlyHealth = calculateMonthlyHealth();
+    const monthlyHealth = calculateRigHealth(data.history);
+    const rigTrend = calculateRigTrend(data.history);
     const totalInstability = Math.max(0, Math.min(100, markerInfluence + glitchIntensity));
 
     // --- EFFECTS ---
@@ -558,7 +569,21 @@ const App = () => {
 
     const renderContent = () => {
         switch (activePage) {
-            case 'accueil': return <DashboardView todayData={todayData} coreScore={coreScore} stasisTimer={stasisTimer} setStasisTimer={setStasisTimer} setIsStasisActive={setIsStasisActive} monthlyHealth={monthlyHealth} />;
+            case 'accueil': return (
+                <DashboardView
+                    todayData={todayData}
+                    coreScore={coreScore}
+                    stasisTimer={stasisTimer}
+                    setStasisTimer={setStasisTimer}
+                    setIsStasisActive={setIsStasisActive}
+                    monthlyHealth={monthlyHealth}
+                    weeklyPact={data.settings.pactEnabled !== false ? data.weeklyPact : null}
+                    onSavePactCommitments={handleSavePactCommitments}
+                    onTogglePactCommitment={handleTogglePactCommitment}
+                    onOpenPactReview={() => setIsPactReviewOpen(true)}
+                    activeSkin={data.settings.activeSkin}
+                />
+            );
             case 'journee': return (
                 <DailyLogView
                     dateKey={dateKey} isPastDate={new Date(dateKey) < new Date(formatDate(new Date()))} currentDate={currentDate} setCurrentDate={setCurrentDate}
@@ -571,9 +596,10 @@ const App = () => {
                     updateSlotImportance={updateSlotImportance} stasisFocus={stasisFocus} setStasisFocus={setStasisFocus} isStasisActive={isStasisActive}
                 />
             );
-            case 'projets': return <ProjectsView data={data} showArchived={showArchived} setShowArchived={setShowArchived} handleAddProject={handleAddProject} setEditingProject={setEditingProject} archiveProject={archiveProject} icons={icons} palette={palette} importances={importances} />;
-            case 'validation': return <ProjectValidator 
-                project={trackingProject} 
+            case 'projets': return <ProjectsView data={data} showArchived={showArchived} setShowArchived={setShowArchived} handleAddProject={handleAddProject} setEditingProject={setEditingProject} archiveProject={archiveProject} icons={icons} palette={palette} importances={importances} setTrackingProject={setTrackingProject} setActivePage={setActivePage} />;
+
+            case 'validation': return <ProjectValidator
+                project={trackingProject}
                 onValidate={(objId) => {
                     const project = data.projects.find(p => p.id === trackingProject.id);
                     const objIndex = project.mainObjectives.findIndex(o => o.id === objId);
@@ -581,8 +607,8 @@ const App = () => {
                     newObjectives[objIndex] = { ...newObjectives[objIndex], status: 'DONE' };
                     setData(prev => ({
                         ...prev,
-                        projects: prev.projects.map(p => 
-                            p.id === project.id 
+                        projects: prev.projects.map(p =>
+                            p.id === project.id
                                 ? { ...p, mainObjectives: newObjectives }
                                 : p
                         )
@@ -592,7 +618,7 @@ const App = () => {
             />;
             case 'calendrier': return <CalendarView currentDate={currentDate} setCurrentDate={setCurrentDate} data={data} formatDate={formatDate} setActivePage={setActivePage} />;
             case 'journal': return <JournalView data={data} logView={logView} setLogView={setLogView} setActivePage={setActivePage} setCurrentDate={setCurrentDate} />;
-            case 'stats': return <StatsView data={data} statsView={statsView} setStatsView={setStatsView} STATUSES={STATUSES} />;
+            case 'stats': return <StatsView data={data} statsView={statsView} setStatsView={setStatsView} STATUSES={STATUSES} pactHistory={data.pactHistory || []} />;
             case 'bench': return <BenchView data={data} setData={setData} setAlertConfig={setAlertConfig} />;
             case 'archive': return <ArchiveView dateKey={dateKey} todayData={todayData} setActivePage={setActivePage} STATUSES={STATUSES} />;
             case 'preferences': return <PreferencesView settings={data.settings} updateSettings={updateSettings} />;
@@ -601,13 +627,13 @@ const App = () => {
     };
 
     return (
-        <div className={`flex h-screen bg-black font-mono overflow-hidden relative ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}>
+        <div className={`flex h-screen bg-[var(--theme-bg)] font-mono overflow-hidden relative ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}>
             <div className={`grid grid-cols-[auto_1fr] h-full w-full ${glitchIntensity > 0 ? 'marker-instability' : ''}`} style={{ '--shake-intensity': `${glitchIntensity / 10}px` }}>
                 <Sidebar
                     activePage={activePage} setActivePage={setActivePage} nodes={data.settings.nodes}
                     activeSkin={data.settings.activeSkin} totalInstability={totalInstability}
                     todayData={todayData} monthlyHealth={monthlyHealth} stasisTimer={stasisTimer}
-                    selectedTheme={data.settings.selectedTheme}
+                    selectedTheme={data.settings.selectedTheme} rigTrend={rigTrend}
                 />
                 <div className="flex flex-col overflow-hidden relative z-10">
                     <SystemHeader title={activePage} activeSkin={data.settings.activeSkin} todayData={todayData} data={data} />
@@ -637,6 +663,7 @@ const App = () => {
             <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onConfirm={handleConfirmSlot} title="ENTRÉE_REQUISE : CRÉNEAU_HORAIRE" defaultValue="08:00" activeSkin={data.settings.activeSkin} />
             <ConfirmModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={confirmDeleteProject} title="ALERTE_DE_TERMINATION" message="ÊTES-VOUS_SÛR_DE_VOULOIR_SUPPRIMER_CE_PROJET ? CETTE_ACTION_EST_IRRÉVERSIBLE." activeSkin={data.settings.activeSkin} />
             <AlertModal isOpen={alertConfig.isOpen} onClose={() => setAlertConfig({ ...alertConfig, isOpen: false })} title={alertConfig.title} message={alertConfig.message} activeSkin={data.settings.activeSkin} />
+            <PactReviewModal isOpen={isPactReviewOpen} onClose={() => setIsPactReviewOpen(false)} onSubmit={handleSubmitPactReview} activeSkin={data.settings.activeSkin} />
 
             {isKinesisOpen && (
                 <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/95 p-4">

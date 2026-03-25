@@ -1,7 +1,7 @@
 import React from 'react';
-import { Activity } from 'lucide-react';
+import { Activity, Shield, CheckCircle2, XCircle } from 'lucide-react';
 
-const StatsView = ({ data, statsView, setStatsView, STATUSES }) => {
+const StatsView = ({ data, statsView, setStatsView, STATUSES, pactHistory = [] }) => {
     const getStatsData = () => {
         const historyEntries = Object.entries(data.history);
         let relevantDays = [];
@@ -34,6 +34,7 @@ const StatsView = ({ data, statsView, setStatsView, STATUSES }) => {
     };
 
     const { counts, total } = getStatsData();
+    const recentPacts = pactHistory.slice(0, 8);
 
     return (
         <div className="p-8 space-y-8 animate-in fade-in duration-500">
@@ -99,6 +100,48 @@ const StatsView = ({ data, statsView, setStatsView, STATUSES }) => {
                         })}
                     </div>
                 </div>
+            </div>
+
+            {/* Pact History Section */}
+            <div className="industrial-border p-8">
+                <h4 className="text-sm font-bold tracking-[0.2em] mb-6 flex items-center gap-2 uppercase">
+                    <Shield size={16} /> CONTRATS_TENUS — HISTORIQUE
+                </h4>
+                {recentPacts.length === 0 ? (
+                    <div className="text-[10px] opacity-20 text-center py-8 tracking-wider">
+                        AUCUN_CONTRAT_ARCHIVÉ — COMMENCEZ_VOTRE_PREMIER_CONTRAT_D'ÉQUIPAGE
+                    </div>
+                ) : (
+                    <div className="space-y-3">
+                        {recentPacts.map((pact, idx) => {
+                            const weekDate = new Date((pact.weekStart || '') + 'T00:00:00');
+                            const weekLabel = isNaN(weekDate) ? '??/??/??'
+                                : weekDate.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+                            return (
+                                <div
+                                    key={pact.weekStart || idx}
+                                    className={`flex items-center justify-between p-3 border ${pact.allCompleted ? 'border-ishimura-green/30 bg-ishimura-green/5' : 'border-ishimura-red/30 bg-ishimura-red/5'}`}
+                                >
+                                    <div className="flex items-center gap-3">
+                                        {pact.allCompleted
+                                            ? <CheckCircle2 size={14} className="text-ishimura-green flex-shrink-0" />
+                                            : <XCircle size={14} className="text-ishimura-red flex-shrink-0" />
+                                        }
+                                        <div>
+                                            <div className="text-[10px] font-bold tracking-wider opacity-60">SEMAINE_DU_{weekLabel}</div>
+                                            <div className="text-[9px] opacity-30 mt-[2px]">
+                                                {pact.completedCount}/{pact.total} engagement{pact.total > 1 ? 's' : ''} tenu{pact.completedCount > 1 ? 's' : ''}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className={`text-[9px] font-bold tracking-widest px-2 py-1 border ${pact.allCompleted ? 'border-ishimura-green/40 text-ishimura-green' : 'border-ishimura-red/40 text-ishimura-red'}`}>
+                                        {pact.allCompleted ? 'RÉUSSI' : 'ÉCHOUÉ'}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
         </div>
     );

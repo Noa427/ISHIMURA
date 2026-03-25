@@ -19,7 +19,7 @@ const ArchiveView = ({ dateKey, todayData, setActivePage, STATUSES }) => {
                             {slot.objectives.map((obj) => {
                                 const statusInfo = STATUSES.find(s => s.id === obj.status) || STATUSES[0];
                                 return (
-                                    <div key={obj.id} className={`flex items-center justify-between p-3 border ${statusInfo.border} bg-black/20`}>
+                                    <div key={obj.id} className={`flex items-center justify-between p-3 border ${statusInfo.border}`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
                                         <span className="text-xs font-bold tracking-wide uppercase">{obj.text}</span>
                                         <span className={`text-[8px] font-bold px-2 py-1 border ${statusInfo.border} ${statusInfo.color}`}>{statusInfo.label}</span>
                                     </div>
@@ -31,7 +31,7 @@ const ArchiveView = ({ dateKey, todayData, setActivePage, STATUSES }) => {
             </div>
 
             {todayData.writtenLog && (
-                <div className="industrial-border p-8 bg-current/5">
+                <div className="industrial-border p-8" style={{ backgroundColor: 'var(--theme-bg-secondary)' }}>
                     <h4 className="text-sm font-bold tracking-[0.2em] mb-4 flex items-center gap-2 uppercase">
                         <MessageSquare size={16} /> LOG_ÉCRIT_ARCHIVÉ
                     </h4>

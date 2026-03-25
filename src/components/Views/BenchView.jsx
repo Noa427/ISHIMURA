@@ -21,7 +21,7 @@ const BenchView = ({ data, setData, setAlertConfig }) => {
     return (
         <div className="p-8 space-y-8 animate-in slide-in-from-left-4 duration-500">
             <div className="flex items-center gap-4 mb-8">
-                <div className="p-3 border border-current bg-current/5">
+                <div className="p-3 border border-current" style={{ backgroundColor: 'var(--theme-bg-secondary)' }}>
                     <Cpu size={24} />
                 </div>
                 <div>
@@ -38,9 +38,9 @@ const BenchView = ({ data, setData, setAlertConfig }) => {
                     <div className="space-y-4">
                         {[
                             { id: 'amber', name: 'AMBRE_INDUSTRIEL', desc: 'INTERFACE_STANDARD_DE_L_ISHIMURA', cost: 0 },
-                            { id: 'cyan', name: 'CYAN_HOLOGRAPHIQUE', desc: 'INTERFACE_AVANCÉE_DE_PONT', cost: 5 }
+                            { id: 'cyan', name: 'CYAN_HOLOGRAPHIQUE', desc: 'INTERFACE_AVANCÉE_DE_PONT', cost: 0 }
                         ].map(skin => (
-                            <div key={skin.id} className={`p-6 border-2 transition-all ${data.settings.activeSkin === skin.id ? 'border-current bg-current/10' : 'border-current/10 bg-black/20 opacity-60'}`}>
+                            <div key={skin.id} className={`p-6 border-2 transition-all ${data.settings.activeSkin === skin.id ? 'border-current bg-current/10' : 'border-current/10 opacity-60'}`} style={{ backgroundColor: data.settings.activeSkin === skin.id ? 'transparent' : 'var(--theme-bg-card)' }}>
                                 <div className="flex justify-between items-start mb-2">
                                     <div>
                                         <div className="font-bold tracking-widest">{skin.name}</div>

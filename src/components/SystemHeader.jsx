@@ -39,7 +39,7 @@ const SystemHeader = ({ title, activeSkin, todayData, data }) => {
     }, [todayData, data.projects]);
 
     return (
-        <header className={`h-16 border-b border-current/20 flex items-center justify-between px-8 bg-black sticky top-0 z-20 ${skinColor}`}>
+        <header className={`h-16 border-b border-current/20 flex items-center justify-between px-8 sticky top-0 z-20 ${skinColor}`} style={{ backgroundColor: 'var(--theme-bg-header)' }}>
             <div className="flex items-center gap-4">
                 <div className={`w-1 h-6 ${skinBg} ${skinGlow}`}></div>
                 <h2 className={`text-lg font-bold tracking-[0.3em] uppercase ${skinGlow}`}>{title}</h2>

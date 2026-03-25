@@ -3,7 +3,7 @@ import {
     Home, Clock, Layers, Calendar, Book, Activity, Cpu, Shield, Orbit, Zap, Settings
 } from 'lucide-react';
 
-const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstability, todayData, monthlyHealth, stasisTimer }) => {
+const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstability, todayData, monthlyHealth, stasisTimer, rigTrend }) => {
     const navItems = [
         { id: 'accueil', label: 'ACCUEIL', icon: Home },
         { id: 'journee', label: 'JOURNÉE', icon: Clock },
@@ -52,11 +52,11 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
     }, [stasisPercent]);
 
     return (
-        <aside className={`w-72 border-r border-current/20 flex relative bg-black z-30 overflow-hidden ${skinColor}`}>
+        <aside className={`w-72 border-r border-current/20 flex relative z-30 overflow-hidden ${skinColor}`} style={{ backgroundColor: 'var(--theme-bg-sidebar)' }}>
             {/* VERTICAL RIGS (Enlarged Segmented Style) */}
             <div className="w-10 flex flex-col gap-2 p-1 border-r border-current/10">
                 {/* O2 RIG (Enlarged) */}
-                <div className="flex-[2] flex flex-col gap-[2px] p-1 border border-ishimura-cyan/30 bg-black/40">
+                <div className="flex-[2] flex flex-col gap-[2px] p-1 border border-ishimura-cyan/30" style={{ backgroundColor: 'var(--theme-bg-card)' }}>
                     {Array.from({ length: 15 }).map((_, i) => {
                         const isActive = 100 - (i * (100 / 15)) <= o2Percent;
                         const isDepleting = depletingO2.includes(i);
@@ -66,7 +66,7 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
                     })}
                 </div>
                 {/* STASIS RIG (Enlarged) */}
-                <div className={`h-32 flex items-center justify-center border border-blue-500/30 bg-black/40 relative overflow-hidden ${depletingStasis.length > 0 ? 'animate-deplete' : ''}`}>
+                <div className={`h-32 flex items-center justify-center border border-blue-500/30 relative overflow-hidden ${depletingStasis.length > 0 ? 'animate-deplete' : ''}`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
                     <div className="absolute inset-2 border-2 border-blue-500/30 rounded-full"></div>
                     <div className="absolute inset-2 border-2 border-blue-500 transition-all duration-500" style={{ clipPath: `conic-gradient(from 0deg, white ${stasisPercent}%, transparent ${stasisPercent}%)` }}></div>
                 </div>
@@ -101,7 +101,7 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
                 </nav>
 
                 {/* MONOLITH INDICATOR */}
-                <div className="p-6 border-t border-current/10 bg-black/20">
+                <div className="p-6 border-t border-current/10" style={{ backgroundColor: 'var(--theme-bg-secondary)' }}>
                     <div className="flex flex-col gap-4">
                         <div className="flex items-center justify-between text-[10px] opacity-50">
                             <div className="flex items-center gap-2">
@@ -113,6 +113,19 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
                                 <span>{monthlyHealth}%</span>
                             </div>
                         </div>
+
+                        {rigTrend && (
+                            <div className={`text-[8px] mt-2 tracking-widest text-center font-bold uppercase ${!rigTrend.hasEnoughData ? 'opacity-30' :
+                                rigTrend.trend > 0 ? 'text-[#00ffa3]' :
+                                    rigTrend.trend < 0 ? 'text-[#ff3366]' :
+                                        'text-ishimura-amber'
+                                }`}>
+                                {!rigTrend.hasEnoughData
+                                    ? "DONNÉES_INSUFFISANTES_POUR_PRÉDICTION"
+                                    : `SI_TU_CONTINUES_CETTE_TENDANCE, DANS 7 JOURS : ${rigTrend.trend > 0 ? '+' : ''}${Math.round(rigTrend.trend)}% RIG`
+                                }
+                            </div>
+                        )}
 
                         <div className={`flex flex-col items-center p-3 border border-current/20 ${totalInstability > 80 ? 'border-ishimura-red bg-ishimura-red/5' : ''}`}>
                             <div className={`mb-2 transition-colors duration-500 relative z-50 ${totalInstability > 80 ? 'text-ishimura-red' : totalInstability > 50 ? 'text-ishimura-amber' : 'text-current'}`}>
