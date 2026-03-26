@@ -63,7 +63,7 @@ const JournalView = ({ data, logView, setLogView, setActivePage, setCurrentDate 
                         const statusText = isPerfect ? 'text-ishimura-green' : hasFailures ? 'text-ishimura-red' : 'text-ishimura-amber';
 
                         return (
-                            <div key={date} onClick={() => { setCurrentDate(new Date(date)); setActivePage('archive'); }} className="industrial-border p-6 flex items-center justify-between cursor-pointer hover:bg-current/5 transition-all group">
+                            <div key={date} onClick={() => { setCurrentDate(new Date(date + 'T12:00:00')); setActivePage('journee'); }} className="industrial-border p-6 flex items-center justify-between cursor-pointer hover:bg-current/5 transition-all group">
                                 <div className="flex items-center gap-6">
                                     <div className={`w-1 h-8 ${statusColor}`}></div>
                                     <div className="text-lg font-bold tracking-widest">{date}</div>

@@ -86,21 +86,22 @@ const WeeklyPactCard = ({
         setPendingNewIds([]);
     };
 
-    const handleRemoveCommitment = (e, id) => {
+    const removeCommitment = (e, id) => {
         e.stopPropagation();
-        if (id.startsWith('new_')) {
+        const idStr = String(id);
+        if (idStr.startsWith('new_')) {
             // It's an unsaved item, just remove locally
-            setPendingNewIds(prev => prev.filter(x => x !== id));
+            setPendingNewIds(prev => prev.filter(x => String(x) !== idStr));
             setDraftTexts(prev => { const n = { ...prev }; delete n[id]; return n; });
             setDraftNotes(prev => { const n = { ...prev }; delete n[id]; return n; });
         } else {
             // Remove from global state immediately
-            const updated = commitments.filter(c => c.id !== id);
+            const updated = commitments.filter(c => String(c.id) !== idStr);
             onSaveCommitments(updated);
         }
     };
 
-    const handleToggle = (e, id) => {
+    const toggleCommitmentCompletion = (e, id) => {
         e.stopPropagation();
         onToggleCommitment(id);
     };
@@ -192,7 +193,7 @@ const WeeklyPactCard = ({
                                 {/* Checkbox — only works for committed items */}
                                 <button
                                     type="button"
-                                    onClick={(e) => !c.isNew && handleToggle(e, c.id)}
+                                    onClick={(e) => !c.isNew && toggleCommitmentCompletion(e, c.id)}
                                     className={`mt-[2px] flex-shrink-0 transition-all ${c.isNew ? 'opacity-10 cursor-default' : c.completed ? 'text-ishimura-green' : 'opacity-30 hover:opacity-60'}`}
                                 >
                                     {c.completed ? <CheckSquare size={14} /> : <Square size={14} />}
@@ -240,7 +241,7 @@ const WeeklyPactCard = ({
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={(e) => handleRemoveCommitment(e, c.id)}
+                                        onClick={(e) => removeCommitment(e, c.id)}
                                         className="opacity-20 hover:opacity-60 text-ishimura-red transition-all"
                                     >
                                         <Trash2 size={10} />

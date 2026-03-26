@@ -9,12 +9,12 @@ export default {
             colors: {
                 ishimura: {
                     black: "#000000",
-                    cyan: "#00f3ff", // Holo-display
-                    green: "#00ff9f", // Medical
-                    amber: "#ff9d00", // Dead Space 1 Industrial Orange/Amber
-                    red: "#ff003c", // Danger
-                    gray: "#9ca3af", // Lighter industrial gray for visibility
-                    metal: "#2d2d2d", // Metallic surface
+                    cyan: "var(--theme-cyan)",
+                    green: "var(--theme-green)",
+                    amber: "var(--theme-amber)",
+                    red: "var(--theme-red)",
+                    gray: "var(--theme-gray)",
+                    metal: "#2d2d2d",
                 }
             },
             fontFamily: {

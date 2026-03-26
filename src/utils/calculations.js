@@ -4,7 +4,10 @@
 
 export const formatDate = (date) => {
     if (!(date instanceof Date)) date = new Date(date);
-    return date.toISOString().split('T')[0];
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
 };
 
 export const getWeekNumber = (d) => {
@@ -29,20 +32,7 @@ export const getRecencyFactor = (hoursSinceLastUpdate) => {
     return 0.0;
 };
 
-/**
- * Returns the weight of a status for entropy/score calculations.
- * STABLE = 1.0
- * BOF = 0.2
- * ÉCHEC = -0.5
- */
-export const getStatusWeight = (statusId) => {
-    switch (statusId) {
-        case 'STABLE': return 1.0;
-        case 'BOF': return 0.2;
-        case 'ÉCHEC': return -0.5;
-        default: return 0;
-    }
-};
+
 
 /**
  * Returns the marker influence value of a status.

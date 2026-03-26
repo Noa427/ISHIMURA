@@ -2,6 +2,14 @@ import React from 'react';
 import { Activity, Shield, CheckCircle2, XCircle } from 'lucide-react';
 
 const StatsView = ({ data, statsView, setStatsView, STATUSES, pactHistory = [] }) => {
+    const STATUS_BG_MAP = {
+        'text-ishimura-green': 'bg-ishimura-green',
+        'text-ishimura-amber': 'bg-ishimura-amber',
+        'text-ishimura-red': 'bg-ishimura-red',
+        'text-ishimura-gray brightness-150': 'bg-ishimura-gray',
+        'text-ishimura-amber brightness-125': 'bg-ishimura-amber'
+    };
+
     const getStatsData = () => {
         const historyEntries = Object.entries(data.history);
         let relevantDays = [];
@@ -45,7 +53,7 @@ const StatsView = ({ data, statsView, setStatsView, STATUSES, pactHistory = [] }
                         <button
                             key={v}
                             onClick={() => setStatsView(v)}
-                            className={`px-4 py-2 text-[10px] font-bold tracking-widest transition-all ${statsView === v ? 'bg-current text-black' : 'opacity-40 hover:opacity-100'}`}
+                            className={`px-4 py-2 text-[10px] font-bold tracking-widest transition-all ${statsView === v ? 'bg-current text-[var(--theme-bg)]' : 'opacity-40 hover:opacity-100'}`}
                         >
                             {v.toUpperCase()}
                         </button>
@@ -66,7 +74,7 @@ const StatsView = ({ data, statsView, setStatsView, STATUSES, pactHistory = [] }
                                     <div key={s.id} className="flex-1 flex flex-col items-center justify-end h-full gap-2">
                                         <div className="text-[10px] font-bold opacity-40">{Math.round(percentage)}%</div>
                                         <div
-                                            className={`w-full transition-all duration-1000 ${s.color.replace('text-', 'bg-')} ${s.glow}`}
+                                            className={`w-full transition-all duration-1000 ${STATUS_BG_MAP[s.color] || 'bg-current'} ${s.glow}`}
                                             style={{ height: `${Math.max(5, percentage)}%`, minHeight: '4px' }}
                                         ></div>
                                         <div className="text-[8px] font-bold tracking-tighter rotate-45 mt-4 origin-left uppercase whitespace-nowrap">{s.label}</div>

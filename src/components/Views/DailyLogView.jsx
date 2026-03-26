@@ -22,7 +22,7 @@ const DailyLogView = ({
     const formatDate = (date) => date.toISOString().split('T')[0];
 
     return (
-        <div className="p-8 space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+        <div className={`p-8 space-y-6 animate-in slide-in-from-bottom-4 duration-500 ${isPastDate ? 'opacity-50' : ''}`}>
             {/* HEADER */}
             <div className="flex justify-between items-center mb-8">
                 <div className="flex items-center gap-6">
@@ -256,6 +256,7 @@ const DailyLogView = ({
                     value={todayData.writtenLog}
                     onChange={(e) => updateTodayData({ ...todayData, writtenLog: e.target.value })}
                     disabled={isPastDate}
+                    readOnly={isPastDate}
                 />
             </div>
 

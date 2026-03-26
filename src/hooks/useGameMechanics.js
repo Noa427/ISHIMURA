@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { getRecencyFactor, getStatusWeight, getMarkerValue } from '../utils/calculations';
+import { getRecencyFactor, getMarkerValue } from '../utils/calculations';
 
 /**
  * Hook containing the game mechanics logic for ISHIMURA Protocol.

@@ -1,11 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-    Home, Calendar, Book, Clock, Settings,
-    Plus, Trash2, ChevronLeft, ChevronRight, ChevronUp, ChevronDown,
-    AlertTriangle, CheckCircle2, Activity, Zap, Shield, Orbit, Menu,
-    Timer, Command, Cpu, MessageSquare, Ghost, Layers, Target, Brain, Construction, Flame, Satellite, Biohazard, Diamond,
-    Frown, Meh, Smile
-} from 'lucide-react';
+import { Target, Zap, Shield, Brain, Construction, Flame, Orbit, Satellite, Biohazard, Diamond } from 'lucide-react';
 
 // --- COMPONENTS ---
 import Sidebar from './components/Sidebar';
@@ -17,9 +11,9 @@ import CalendarView from './components/Views/CalendarView';
 import JournalView from './components/Views/JournalView';
 import StatsView from './components/Views/StatsView';
 import BenchView from './components/Views/BenchView';
-import ArchiveView from './components/Views/ArchiveView';
 import PreferencesView from './components/Views/PreferencesView';
 import ProjectEditor from './components/Views/ProjectEditor';
+import ProjectValidator from './components/ProjectValidator';
 import Modal from './components/Modals/Modal';
 import ConfirmModal from './components/Modals/ConfirmModal';
 import AlertModal from './components/Modals/AlertModal';
@@ -41,8 +35,6 @@ const STATUSES = [
 
 const DEFAULT_SLOTS = ["09:00", "12:00", "17:00", "22:00"];
 
-// --- UTILS ---
-// Moved to src/utils/calculations.js
 
 const App = () => {
     const [activePage, setActivePage] = useState('accueil');
@@ -89,6 +81,7 @@ const App = () => {
                     { id: 3, text: "RÉSERVES_O2", scope: 'ALWAYS' }
                 ],
                 selectedTheme: 'clarke',
+                pactEnabled: true,
                 ...(parsed?.settings || {})
             },
             history: parsed?.history || {},
@@ -127,6 +120,8 @@ const App = () => {
     useEffect(() => {
         const todayMonday = getMondayDate(new Date());
         const pact = data.weeklyPact;
+
+        if (data.settings.pactEnabled === false) return;
 
         if (!pact) {
             // No pact yet – initialize one
@@ -196,7 +191,7 @@ const App = () => {
             weeklyPact: {
                 ...prev.weeklyPact,
                 commitments: (prev.weeklyPact?.commitments || []).map(c =>
-                    c.id === id ? { ...c, completed: !c.completed } : c
+                    String(c.id) === String(id) ? { ...c, completed: !c.completed } : c
                 )
             }
         }));
@@ -258,6 +253,9 @@ const App = () => {
     const todayData = data.history[dateKey] || { slots: data.settings.defaultSlots.map(time => ({ time, objectives: [], parameterStatuses: {}, mood: 'neutral' })), writtenLog: '' };
 
     const updateTodayData = (newData) => {
+        const todayStr = formatDate(new Date());
+        if (dateKey > todayStr) return; // Ne pas sauvegarder les jours futurs
+
         setData(prev => ({
             ...prev,
             history: { ...prev.history, [dateKey]: newData }
@@ -380,7 +378,6 @@ const App = () => {
         updateTodayData({ ...todayData, slots: newSlots });
     };
 
-    // Moved to src/utils/calculations.js
 
     const closeDayManually = () => {
         const allStatuses = [];
@@ -598,29 +595,43 @@ const App = () => {
             );
             case 'projets': return <ProjectsView data={data} showArchived={showArchived} setShowArchived={setShowArchived} handleAddProject={handleAddProject} setEditingProject={setEditingProject} archiveProject={archiveProject} icons={icons} palette={palette} importances={importances} setTrackingProject={setTrackingProject} setActivePage={setActivePage} />;
 
-            case 'validation': return <ProjectValidator
-                project={trackingProject}
-                onValidate={(objId) => {
-                    const project = data.projects.find(p => p.id === trackingProject.id);
-                    const objIndex = project.mainObjectives.findIndex(o => o.id === objId);
-                    const newObjectives = [...project.mainObjectives];
-                    newObjectives[objIndex] = { ...newObjectives[objIndex], status: 'DONE' };
-                    setData(prev => ({
-                        ...prev,
-                        projects: prev.projects.map(p =>
-                            p.id === project.id
-                                ? { ...p, mainObjectives: newObjectives }
-                                : p
-                        )
-                    }));
-                }}
-                onBack={() => setActivePage('projets')}
-            />;
+            case 'validation': {
+                const currentProject = data.projects.find(p => p.id === trackingProject?.id);
+                return <ProjectValidator
+                    project={currentProject}
+                    onValidate={(type, objId) => {
+                        const project = data.projects.find(p => p.id === trackingProject.id);
+                        if (!project) return;
+
+                        const newSteps = [...(project[type] || [])];
+                        const stepIndex = newSteps.findIndex(s => s.id === objId);
+                        if (stepIndex === -1) return;
+
+                        // Toggle status
+                        const currentStatus = newSteps[stepIndex].status;
+                        const isDone = currentStatus === 'done' || currentStatus === 'DONE';
+                        newSteps[stepIndex] = {
+                            ...newSteps[stepIndex],
+                            status: isDone ? 'todo' : 'done'
+                        };
+
+                        setData(prev => ({
+                            ...prev,
+                            projects: prev.projects.map(p =>
+                                p.id === project.id
+                                    ? { ...p, [type]: newSteps, lastModified: Date.now() }
+                                    : p
+                            )
+                        }));
+                    }}
+                    onBack={() => setActivePage('projets')}
+                    activeSkin={data.settings.activeSkin}
+                />;
+            }
             case 'calendrier': return <CalendarView currentDate={currentDate} setCurrentDate={setCurrentDate} data={data} formatDate={formatDate} setActivePage={setActivePage} />;
             case 'journal': return <JournalView data={data} logView={logView} setLogView={setLogView} setActivePage={setActivePage} setCurrentDate={setCurrentDate} />;
             case 'stats': return <StatsView data={data} statsView={statsView} setStatsView={setStatsView} STATUSES={STATUSES} pactHistory={data.pactHistory || []} />;
-            case 'bench': return <BenchView data={data} setData={setData} setAlertConfig={setAlertConfig} />;
-            case 'archive': return <ArchiveView dateKey={dateKey} todayData={todayData} setActivePage={setActivePage} STATUSES={STATUSES} />;
+            case 'bench': return <BenchView data={data} />;
             case 'preferences': return <PreferencesView settings={data.settings} updateSettings={updateSettings} />;
             default: return null;
         }

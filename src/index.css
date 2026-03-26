@@ -46,141 +46,92 @@ html.theme-brennan {
   --theme-shadow-inner: rgba(0, 0, 0, 0.02);
   --theme-industrial-bg: #ffffff;
 
-  /* Darker accents for light theme */
-  --theme-amber: #7a4a00;
-  --theme-cyan: #005f6b;
-  --theme-red: #990024;
-  --theme-green: #00663d;
-  --theme-gray: #333333;
+  /* Darker, more distinct accents for light theme */
+  --theme-amber: #af6a00;
+  /* Darker amber */
+  --theme-cyan: #007a8a;
+  /* Darker cyan */
+  --theme-red: #c62828;
+  /* Darker red */
+  --theme-green: #2e7d32;
+  /* Darker green */
+  --theme-gray: #424242;
 }
 
+html.theme-brennan .opacity-40,
+html.theme-brennan .opacity-30,
+html.theme-brennan .opacity-20 {
+  opacity: 0.7 !important;
+}
+
+html.theme-brennan .border-current\/20,
+html.theme-brennan .border-current\/10 {
+  border-color: rgba(0, 0, 0, 0.3) !important;
+}
+
+html.theme-brennan .text-current\/40,
+html.theme-brennan .text-current\/30,
+html.theme-brennan .text-current\/20,
+html.theme-brennan .text-current\/10 {
+  color: rgba(0, 0, 0, 0.6) !important;
+}
+
+html.theme-brennan .bg-current\/10,
+html.theme-brennan .bg-current\/5 {
+  background-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Masquer uniquement les overlays décoratifs — pas les éléments fonctionnels */
 html.theme-brennan .crt-overlay,
 html.theme-brennan .scanlines {
   display: none !important;
 }
 
-/* Explicit overrides for Brennan theme to ensure darker colors */
-html.theme-brennan .text-ishimura-amber {
-  color: #7a4a00 !important;
+/* Supprimer les effets de lueur de texte sans masquer les éléments */
+html.theme-brennan .glow-green,
+html.theme-brennan .glow-amber,
+html.theme-brennan .glow-red,
+html.theme-brennan .glow-cyan,
+html.theme-brennan .glow-stasis {
+  text-shadow: none !important;
+  filter: none !important;
 }
 
-html.theme-brennan .text-ishimura-cyan {
-  color: #005f6b !important;
+/* Supprimer les ombres de boîte sans masquer les boutons */
+html.theme-brennan .shadow-neon-amber,
+html.theme-brennan .shadow-neon-red,
+html.theme-brennan .shadow-neon-green {
+  box-shadow: none !important;
 }
 
-html.theme-brennan .text-ishimura-red {
-  color: #990024 !important;
+html.theme-brennan .industrial-border {
+  box-shadow: none !important;
+  border: 1px solid var(--theme-border) !important;
+  background: var(--theme-bg-card);
 }
 
-html.theme-brennan .text-ishimura-green {
-  color: #00663d !important;
+html.theme-brennan .industrial-border::before,
+html.theme-brennan .industrial-border::after {
+  display: none !important;
 }
 
-html.theme-brennan .bg-ishimura-amber {
-  background-color: #7a4a00 !important;
+/* Couleurs de fond explicites pour le calendrier en Brennan (Haute Visibilité) */
+/* Placées ici pour surcharger .industrial-border */
+html.theme-brennan .bg-ishimura-green\/30 {
+  background-color: #c8e6c9 !important;
+  /* Vert clair saturé */
 }
 
-html.theme-brennan .bg-ishimura-cyan {
-  background-color: #005f6b !important;
+html.theme-brennan .bg-ishimura-amber\/30 {
+  background-color: #ffe0b2 !important;
+  /* Orange/Ambre clair saturé */
 }
 
-html.theme-brennan .bg-ishimura-red {
-  background-color: #990024 !important;
+html.theme-brennan .bg-ishimura-red\/30 {
+  background-color: #ffcdd2 !important;
+  /* Rouge clair saturé */
 }
 
-html.theme-brennan .bg-ishimura-green {
-  background-color: #00663d !important;
-}
-
-html.theme-brennan .border-ishimura-amber {
-  border-color: #7a4a00 !important;
-}
-
-html.theme-brennan .border-ishimura-cyan {
-  border-color: #005f6b !important;
-}
-
-html.theme-brennan .border-ishimura-red {
-  border-color: #990024 !important;
-}
-
-html.theme-brennan .border-ishimura-green {
-  border-color: #00663d !important;
-}
-
-/* Opacity variants for Brennan theme */
-html.theme-brennan .border-ishimura-amber\/50 {
-  border-color: rgba(122, 74, 0, 0.5) !important;
-}
-
-html.theme-brennan .border-ishimura-cyan\/50 {
-  border-color: rgba(0, 95, 107, 0.5) !important;
-}
-
-html.theme-brennan .border-ishimura-amber\/40 {
-  border-color: rgba(122, 74, 0, 0.4) !important;
-}
-
-html.theme-brennan .border-ishimura-cyan\/40 {
-  border-color: rgba(0, 95, 107, 0.4) !important;
-}
-
-html.theme-brennan .border-ishimura-amber\/20 {
-  border-color: rgba(122, 74, 0, 0.2) !important;
-}
-
-html.theme-brennan .border-ishimura-cyan\/20 {
-  border-color: rgba(0, 95, 107, 0.2) !important;
-}
-
-html.theme-brennan .text-ishimura-amber\/40 {
-  color: rgba(122, 74, 0, 0.4) !important;
-}
-
-html.theme-brennan .text-ishimura-cyan\/40 {
-  color: rgba(0, 95, 107, 0.4) !important;
-}
-
-html.theme-brennan .bg-ishimura-amber\/10 {
-  background-color: rgba(122, 74, 0, 0.1) !important;
-}
-
-html.theme-brennan .bg-ishimura-cyan\/10 {
-  background-color: rgba(0, 95, 107, 0.1) !important;
-}
-
-html.theme-brennan .bg-ishimura-amber\/20 {
-  background-color: rgba(122, 74, 0, 0.2) !important;
-}
-
-html.theme-brennan .bg-ishimura-cyan\/20 {
-  background-color: rgba(0, 95, 107, 0.2) !important;
-}
-
-html.theme-brennan .bg-ishimura-amber\/5 {
-  background-color: rgba(122, 74, 0, 0.05) !important;
-}
-
-html.theme-brennan .bg-ishimura-cyan\/5 {
-  background-color: rgba(0, 95, 107, 0.05) !important;
-}
-
-/* Handle opacity variants if needed */
-html.theme-brennan .border-ishimura-amber\/50 {
-  border-color: rgba(122, 74, 0, 0.5) !important;
-}
-
-html.theme-brennan .border-ishimura-cyan\/50 {
-  border-color: rgba(0, 95, 107, 0.5) !important;
-}
-
-html.theme-brennan .bg-ishimura-amber\/10 {
-  background-color: rgba(122, 74, 0, 0.1) !important;
-}
-
-html.theme-brennan .bg-ishimura-cyan\/10 {
-  background-color: rgba(0, 95, 107, 0.1) !important;
-}
 
 body {
   margin: 0;
@@ -193,17 +144,10 @@ body {
   position: relative;
 }
 
-/* ORIGIN */
-/* html,
-#root {
-  overflow: hidden !important;
-  height: 100vh;
-} */
 
 html,
 body,
-#root,
-main {
+#root {
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
   overflow: hidden !important;
@@ -240,13 +184,6 @@ main {
   -webkit-user-select: none !important;
 }
 
-/* ORIGIN industrial-border */
-/* .industrial-border {
-  border: 1px solid rgba(0, 243, 255, 0.2);
-  background: linear-gradient(135deg, rgba(60, 60, 60, 0.95) 0%, rgba(40, 40, 40, 0.98) 100%);
-  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.7);
-  position: relative;
-} */
 
 /* Nouvelle version avec transparence et effets de bordure */
 .industrial-border {

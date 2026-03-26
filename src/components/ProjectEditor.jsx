@@ -116,8 +116,8 @@ const ProjectEditor = ({
                                             key={imp.id}
                                             onClick={() => setFormData({ ...formData, importance: imp.id })}
                                             className={`text-[10px] px-2 py-1 border transition-all ${formData.importance === imp.id
-                                                    ? 'bg-current text-black'
-                                                    : 'border-current/10 hover:border-current'
+                                                ? 'bg-current text-black'
+                                                : 'border-current/10 hover:border-current'
                                                 }`}
                                         >
                                             {imp.label}
@@ -135,8 +135,8 @@ const ProjectEditor = ({
                                     onClose();
                                 }}
                                 className={`flex items-center justify-center gap-2 px-4 py-3 ${activeSkin === 'cyan'
-                                        ? 'bg-ishimura-cyan text-black'
-                                        : 'bg-ishimura-amber text-black'
+                                    ? 'bg-ishimura-cyan text-black'
+                                    : 'bg-ishimura-amber text-black'
                                     } font-bold tracking-widest`}
                             >
                                 <Save size={18} /> SAUVEGARDER

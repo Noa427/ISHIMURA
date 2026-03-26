@@ -19,6 +19,11 @@ const PreferencesView = ({ settings, updateSettings }) => {
         }
     ];
 
+    const skins = [
+        { id: 'amber', name: 'AMBRE_INGÉNIEUR', color: 'text-ishimura-amber', border: 'border-ishimura-amber/50', bg: 'bg-ishimura-amber/10' },
+        { id: 'cyan', name: 'BLEU_STASE', color: 'text-ishimura-cyan', border: 'border-ishimura-cyan/50', bg: 'bg-ishimura-cyan/10' }
+    ];
+
     return (
         <div className="p-8 space-y-12 animate-in fade-in duration-700">
             <div className="flex items-center gap-4 border-b border-current/20 pb-6">
@@ -28,6 +33,27 @@ const PreferencesView = ({ settings, updateSettings }) => {
                     <p className="text-[10px] opacity-40 tracking-widest mt-1 uppercase">ACCÈS_INGÉNIEUR_SÉNIOR_REQUIS</p>
                 </div>
             </div>
+
+            <section className="space-y-8">
+                <div className="flex items-center gap-3 text-sm font-bold tracking-[0.2em] opacity-60 uppercase">
+                    <Palette size={18} /> SKIN_DU_RIG
+                </div>
+                <div className="flex gap-6">
+                    {skins.map(s => (
+                        <button
+                            key={s.id}
+                            onClick={() => updateSettings({ activeSkin: s.id })}
+                            className={`flex-1 flex flex-col items-center gap-3 p-4 border-2 transition-all ${settings.activeSkin === s.id
+                                ? `${s.border} ${s.bg} ${s.color}`
+                                : 'border-current/20 opacity-40 hover:opacity-100'
+                                }`}
+                        >
+                            <div className={`w-4 h-4 rounded-full ${s.bg.replace('/10', '')} ${settings.activeSkin === s.id ? 'ring-2 ring-current ring-offset-2 ring-offset-black' : ''}`} />
+                            <span className="text-[10px] font-bold tracking-widest">{s.name}</span>
+                        </button>
+                    ))}
+                </div>
+            </section>
 
             <section className="space-y-8">
                 <div className="flex items-center gap-3 text-sm font-bold tracking-[0.2em] opacity-60 uppercase">
@@ -77,10 +103,10 @@ const PreferencesView = ({ settings, updateSettings }) => {
                     ACTIVE_LE_SYSTÈME_D'ENGAGEMENT_HEBDOMADAIRE. DÉSACTIVER_SUPPRIME_LA_CARTE_DU_DASHBOARD.
                 </p>
                 <button
-                    onClick={() => updateSettings({ pactEnabled: !settings.pactEnabled })}
+                    onClick={() => updateSettings({ pactEnabled: settings.pactEnabled === false })}
                     className={`flex items-center gap-3 px-4 py-2 border text-[10px] font-bold tracking-widest transition-all ${settings.pactEnabled !== false
-                            ? 'border-ishimura-green/40 text-ishimura-green bg-ishimura-green/10'
-                            : 'border-current/20 opacity-40'
+                        ? 'border-ishimura-green/40 text-ishimura-green bg-ishimura-green/10'
+                        : 'border-current/20 opacity-40'
                         }`}
                 >
                     <div className={`w-2 h-2 rounded-full ${settings.pactEnabled !== false ? 'bg-ishimura-green glow-green' : 'bg-current/30'}`} />

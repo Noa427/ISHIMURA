@@ -42,7 +42,10 @@ const ProjectsView = ({
                     const progress = totalWeightedSteps > 0 ? Math.round((totalWeightedDone / totalWeightedSteps) * 100) : 0;
 
                     const ProjectIcon = (icons && icons[project.logoId]) || Target;
-                    const allMainDone = mainObjectives.length > 0 && mainObjectives.every(o => o.status === 'DONE' || o.status === 'done');
+                    const allMainDone = mainObjectives.length > 0 &&
+                        mainObjectives.every(o => o.status === 'DONE' || o.status === 'done') &&
+                        primarySteps.every(s => s.status === 'DONE' || s.status === 'done') &&
+                        secondarySteps.every(s => s.status === 'DONE' || s.status === 'done');
 
                     return (
                         <div key={project.id} className={`industrial-border p-8 group transition-all hover:border-current relative overflow-hidden ${project.status === 'archived' ? 'opacity-40 grayscale' : ''}`}>
