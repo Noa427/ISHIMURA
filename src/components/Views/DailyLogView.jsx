@@ -27,6 +27,11 @@ const DailyLogView = ({
 
     const formatDate = (date) => date.toISOString().split('T')[0];
 
+    const isSlotActive = (slot, date) => {
+        const slotHour = typeof slot.time === 'number' ? slot.time : parseInt(slot.time.split(':')[0]);
+        return isHabitActive(slot, date, slotHour);
+    };
+
     return (
         <div className={`p-8 space-y-6 animate-in slide-in-from-bottom-4 duration-500 ${isPastDate ? 'opacity-50' : ''}`}>
             {/* HEADER */}
