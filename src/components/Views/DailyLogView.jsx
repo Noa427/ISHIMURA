@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
     Plus, Trash2, Activity, Layers, CheckCircle2,
     Target, Frown, Meh, Smile, Shield, ChevronLeft, ChevronRight, MessageSquare, Lock
@@ -15,6 +15,8 @@ const DailyLogView = ({
     stasisFocus, setStasisFocus, isStasisActive, projects
 }) => {
     const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
+    const [isDeleteSlotModalOpen, setIsDeleteSlotModalOpen] = useState(false);
+    const slotToDeleteRef = useRef(null);
     const [selectedSlotForProject, setSelectedSlotForProject] = useState(null);
     const [paramHours, setParamHours] = useState([]);
     const [paramDays, setParamDays] = useState([]);
@@ -100,7 +102,13 @@ const DailyLogView = ({
                                         ))}
                                     </div>
                                     {!isPastDate && (
-                                        <button onClick={() => updateTodayData({ ...todayData, slots: todayData.slots.filter((_, i) => i !== sIdx) })} className="text-ishimura-red/40 hover:text-ishimura-red transition-colors">
+                                        <button 
+                                            onClick={() => {
+                                                slotToDeleteRef.current = sIdx;
+                                                setIsDeleteSlotModalOpen(true);
+                                            }} 
+                                            className="text-ishimura-red/40 hover:text-ishimura-red transition-colors"
+                                        >
                                             <Trash2 size={16} />
                                         </button>
                                     )}
@@ -261,6 +269,62 @@ const DailyLogView = ({
                     readOnly={isPastDate}
                 />
             </div>
+
+            {/* Delete Slot Confirmation Modal */}
+            {isDeleteSlotModalOpen && (
+                <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+                    <div className="bg-ishimura-gray/10 border border-current p-8 max-w-md w-full">
+                        <h2 className="text-xl font-bold mb-4 uppercase">CONFIRMATION_DE_SUPPRESSION</h2>
+                        <p className="text-sm mb-6">SUPPRIMER_CE_CRÉNEAU_POUR:</p>
+                        
+                        <div className="grid grid-cols-1 gap-3 mb-6">
+                            <button
+                                onClick={() => {
+                                    updateTodayData({
+                                        ...todayData,
+                                        slots: todayData.slots.filter((_, i) => i !== slotToDeleteRef.current)
+                                    });
+                                    setIsDeleteSlotModalOpen(false);
+                                }}
+                                className="w-full py-3 border border-current/20 text-sm font-bold tracking-widest hover:bg-current/10 transition-all"
+                            >
+                                CETTE_JOURNÉE_UNIQUEMENT
+                            </button>
+                            <button
+                                onClick={() => {
+                                    const slotTime = todayData.slots[slotToDeleteRef.current].time;
+                                    updateTodayData({
+                                        ...todayData,
+                                        slots: todayData.slots.filter((_, i) => i !== slotToDeleteRef.current)
+                                    });
+                                    // Suppression en cascade pour les jours non validés
+                                    const updatedHistory = { ...data.history };
+                                    Object.keys(updatedHistory).forEach(date => {
+                                        if (!updatedHistory[date].validated) {
+                                            updatedHistory[date] = {
+                                                ...updatedHistory[date],
+                                                slots: updatedHistory[date].slots.filter(s => s.time !== slotTime)
+                                            };
+                                        }
+                                    });
+                                    setData(prev => ({ ...prev, history: updatedHistory }));
+                                    setIsDeleteSlotModalOpen(false);
+                                }}
+                                className="w-full py-3 border border-ishimura-red/30 text-ishimura-red text-sm font-bold tracking-widest hover:bg-ishimura-red/10 transition-all"
+                            >
+                                TOUS_LES_JOURS_NON_VALIDÉS
+                            </button>
+                        </div>
+                        
+                        <button 
+                            onClick={() => setIsDeleteSlotModalOpen(false)}
+                            className="w-full py-2 border border-current/40 text-[10px] font-bold"
+                        >
+                            ANNULER
+                        </button>
+                    </div>
+                </div>
+            )}
 
             {/* Project Steps Modal - Placeholder for now, will be created next */}
             {
