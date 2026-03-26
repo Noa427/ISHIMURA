@@ -292,17 +292,23 @@ const DailyLogView = ({
                             </button>
                             <button
                                 onClick={() => {
-                                    const slotTime = todayData.slots[slotToDeleteRef.current].time;
+                                    const slotToDelete = todayData.slots[slotToDeleteRef.current];
                                     // Suppression en cascade pour tous les jours
                                     const updatedHistory = { ...data.history };
                                     Object.keys(updatedHistory).forEach(date => {
                                         updatedHistory[date] = {
                                             ...updatedHistory[date],
-                                            slots: updatedHistory[date].slots.filter(s => s.time !== slotTime)
+                                            slots: updatedHistory[date].slots.filter(s => 
+                                                !(s.time === slotToDelete.time && 
+                                                  s.dateCreated === slotToDelete.dateCreated)
+                                            )
                                         };
                                     });
-                                    setData(prev => ({ ...prev, history: updatedHistory }));
-                                    // Mise à jour du jour actuel
+                                    setData(prev => ({ 
+                                        ...prev, 
+                                        history: updatedHistory 
+                                    }));
+                                     // Mise à jour du jour actuel
                                     updateTodayData({
                                         ...todayData,
                                         slots: todayData.slots.filter((_, i) => i !== slotToDeleteRef.current)
