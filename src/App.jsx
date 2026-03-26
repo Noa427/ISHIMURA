@@ -423,8 +423,9 @@ const App = () => {
             hours,
             days,
             recurrence,
-            date: dateKey
+            date: dateKey  // Important pour le calcul de récurrence
         };
+        console.log(`[NEW_PARAM] Creating param with recurrence: ${recurrence}`);
 
         setData(prev => {
             const updatedSettings = {

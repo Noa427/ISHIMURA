@@ -39,18 +39,18 @@ export const isHabitActive = (habit, date, hour) => {
     }
 
     // Check recurrence
-    if (habit.recurrence === 'week') {
-        const weekNumber = getWeekNumber(new Date(date));
+    if (habit.recurrence === 'WEEK') {
+        const currentWeek = getWeekNumber(new Date(date));
         const habitWeek = getWeekNumber(new Date(habit.date));
-        if (weekNumber !== habitWeek) {
-            console.log(`-> Failed week check (current week ${weekNumber} != habit week ${habitWeek})`);
+        if (currentWeek !== habitWeek) {
+            console.log(`-> Failed week check (current week ${currentWeek} != habit week ${habitWeek})`);
             return false;
         }
-    } else if (habit.recurrence === 'month') {
-        const currentMonth = new Date(date).getMonth();
-        const habitMonth = new Date(habit.date).getMonth();
-        if (currentMonth !== habitMonth) {
-            console.log(`-> Failed month check (current month ${currentMonth} != habit month ${habitMonth})`);
+    } else if (habit.recurrence === 'MONTH') {
+        const currentDate = new Date(date);
+        const habitDate = new Date(habit.date);
+        if (currentDate.getMonth() !== habitDate.getMonth() || currentDate.getFullYear() !== habitDate.getFullYear()) {
+            console.log(`-> Failed month check (current month ${currentDate.getMonth()} != habit month ${habitDate.getMonth()})`);
             return false;
         }
     }

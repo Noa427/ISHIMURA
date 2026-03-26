@@ -389,7 +389,8 @@ const DailyLogView = ({
                                 <button onClick={() => setAddingParamToSlot(null)} className="flex-1 py-3 border border-current/30 text-[10px] font-bold hover:bg-current/5">ANNULER</button>
                                 <button
                                     onClick={() => {
-                                        addParameter(addingParamToSlot, paramInputText, 'ALWAYS', paramHours, paramDays, paramRecurrence || 'ALWAYS');
+                                        console.log(`[PARAM_CREATE] Recurrence: ${paramRecurrence}`);
+                                        addParameter(addingParamToSlot, paramInputText, 'ALWAYS', paramHours, paramDays, paramRecurrence);
                                         setParamHours([]);
                                         setParamDays([]);
                                         setParamRecurrence('ALWAYS');
