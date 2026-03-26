@@ -61,6 +61,8 @@ const App = () => {
     const [statsView, setStatsView] = useState('semaine');
     const [stasisFocus, setStasisFocus] = useState(null); // { type: 'obj' | 'param', id: number }
     const [isPactReviewOpen, setIsPactReviewOpen] = useState(false);
+    const [fromJournal, setFromJournal] = useState(false);
+
 
     useEffect(() => {
         setParamInputText('');
@@ -103,6 +105,63 @@ const App = () => {
     }, [data]);
 
     const { calculateCoreScore, calculateMarkerInfluence, calculateRigHealth, calculateNodeRewards, calculateRigTrend } = useGameMechanics(data);
+
+    // --- AUTOMATIC CLOSURE AT MIDNIGHT ---
+    useEffect(() => {
+        const checkMidnight = () => {
+            const now = new Date();
+            const todayStr = formatDate(now);
+            const lastCheck = localStorage.getItem('ishimura_last_check_date');
+
+            if (lastCheck && lastCheck !== todayStr) {
+                console.log(`[AUTO_CLOSE] Date changed from ${lastCheck} to ${todayStr}. Closing previous day.`);
+                // Close all unvalidated days before today
+                setData(prev => {
+                    const updatedHistory = { ...prev.history };
+                    let changed = false;
+                    Object.keys(updatedHistory).forEach(date => {
+                        if (date < todayStr && !updatedHistory[date].validated) {
+                            console.log(`-> Auto-closing ${date}`);
+                            const dayData = updatedHistory[date];
+                            const allStatuses = [];
+                            const newSlots = dayData.slots.map(slot => {
+                                const updatedObjectives = slot.objectives.map(obj => {
+                                    const status = (obj.status === 'TODO' || obj.status === 'PROCESS') ? 'ÉCHEC' : obj.status;
+                                    allStatuses.push(status);
+                                    return { ...obj, status };
+                                });
+                                const updatedParams = Object.fromEntries(
+                                    Object.entries(slot.parameterStatuses || {}).map(([id, status]) => {
+                                        const nextStatus = (status === 'TODO' || status === 'PROCESS') ? 'ÉCHEC' : status;
+                                        allStatuses.push(nextStatus);
+                                        return [id, nextStatus];
+                                    })
+                                );
+                                return { ...slot, objectives: updatedObjectives, parameterStatuses: updatedParams };
+                            });
+
+                            const isPerfect = allStatuses.every(s => s === 'STABLE') && allStatuses.length > 0;
+                            const { nodesToAdd, newStreak } = calculateNodeRewards(prev.settings.stasisStreak || 0, isPerfect);
+
+                            updatedHistory[date] = {
+                                ...dayData,
+                                slots: newSlots,
+                                validated: true,
+                                nodeAwarded: nodesToAdd > 0
+                            };
+                            changed = true;
+                        }
+                    });
+                    return changed ? { ...prev, history: updatedHistory } : prev;
+                });
+            }
+            localStorage.setItem('ishimura_last_check_date', todayStr);
+        };
+
+        checkMidnight();
+        const interval = setInterval(checkMidnight, 60000); // Check every minute
+        return () => clearInterval(interval);
+    }, [calculateNodeRewards]);
 
     // --- THEME APPLICATION ---
     useEffect(() => {
@@ -650,6 +709,20 @@ const App = () => {
             return;
         }
 
+        // Check if current time is after last slot
+        const now = new Date();
+        const lastSlot = dayData.slots[dayData.slots.length - 1];
+        if (lastSlot) {
+            const [lastHour, lastMin] = lastSlot.time.split(':').map(Number);
+            const lastSlotDate = new Date(now);
+            lastSlotDate.setHours(lastHour, lastMin, 0, 0);
+
+            if (now < lastSlotDate && date === formatDate(now)) {
+                setAlertConfig({ isOpen: true, title: "SYNCHRONISATION_INTERROMPUE", message: `LOG_PRÉMATURÉ : ATTENDEZ_LA_FIN_DU_DERNIER_CRÉNEAU (${lastSlot.time})` });
+                return;
+            }
+        }
+
         const isPerfect = allStatuses.every(s => s === 'STABLE') && allStatuses.length > 0;
         const { nodesToAdd, newStreak } = calculateNodeRewards(data.settings.stasisStreak || 0, isPerfect);
 
@@ -914,11 +987,14 @@ const App = () => {
                     validateDay={validateDay}
                     dateKey={dateKey}
                     data={data}
+                    setObjectiveStatus={setObjectiveStatus}
+                    updateParameterStatus={updateParameterStatus}
+                    STATUSES={STATUSES}
                 />
             );
             case 'journee': return (
                 <DailyLogView
-                    dateKey={dateKey} isPastDate={new Date(dateKey) < new Date(formatDate(new Date()))} currentDate={currentDate} setCurrentDate={setCurrentDate}
+                    dateKey={dateKey} isPastDate={(new Date(dateKey) < new Date(formatDate(new Date()))) || fromJournal} currentDate={currentDate} setCurrentDate={setCurrentDate}
                     todayData={todayData} updateTodayData={updateTodayData} addSlot={addSlot} closeLog={closeLog} closeDayManually={closeDayManually}
                     canCloseDay={new Date() >= new Date(currentDate.setHours(parseInt(todayData.slots[todayData.slots.length - 1]?.time || "00"), 0, 0, 0))}
                     lastSlotTime={todayData.slots[todayData.slots.length - 1]?.time} updateMood={updateMood} updateParameterStatus={updateParameterStatus}
@@ -929,7 +1005,7 @@ const App = () => {
                     projects={data.projects} setData={setData}
                 />
             );
-            case 'projets': return <ProjectsView data={data} showArchived={showArchived} setShowArchived={setShowArchived} handleAddProject={handleAddProject} setEditingProject={setEditingProject} archiveProject={archiveProject} icons={icons} palette={palette} importances={importances} setTrackingProject={setTrackingProject} setActivePage={setActivePage} />;
+            case 'projets': return <ProjectsView data={data} showArchived={showArchived} setShowArchived={setShowArchived} handleAddProject={handleAddProject} setEditingProject={setEditingProject} archiveProject={archiveProject} icons={icons} palette={palette} importances={importances} setTrackingProject={setTrackingProject} setActivePage={(page) => { setActivePage(page); setFromJournal(false); }} />;
 
             case 'validation': {
                 const currentProject = data.projects.find(p => p.id === trackingProject?.id);
@@ -960,12 +1036,12 @@ const App = () => {
                             )
                         }));
                     }}
-                    onBack={() => setActivePage('projets')}
+                    onBack={() => { setActivePage('projets'); setFromJournal(false); }}
                     activeSkin={data.settings.activeSkin}
                 />;
             }
-            case 'calendrier': return <CalendarView currentDate={currentDate} setCurrentDate={setCurrentDate} data={data} formatDate={formatDate} setActivePage={setActivePage} />;
-            case 'journal': return <JournalView data={data} logView={logView} setLogView={setLogView} setActivePage={setActivePage} setCurrentDate={setCurrentDate} />;
+            case 'calendrier': return <CalendarView currentDate={currentDate} setCurrentDate={setCurrentDate} data={data} formatDate={formatDate} setActivePage={(page) => { setActivePage(page); setFromJournal(false); }} />;
+            case 'journal': return <JournalView data={data} logView={logView} setLogView={setLogView} setActivePage={(page) => { setActivePage(page); setFromJournal(page === 'journee'); }} setCurrentDate={setCurrentDate} />;
             case 'stats': return <StatsView data={data} statsView={statsView} setStatsView={setStatsView} STATUSES={STATUSES} pactHistory={data.pactHistory || []} />;
             case 'bench': return <BenchView data={data} />;
             case 'preferences': return <PreferencesView settings={data.settings} updateSettings={updateSettings} />;

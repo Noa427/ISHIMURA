@@ -6,22 +6,37 @@ import WeeklyPactCard from '../WeeklyPactCard';
 const DashboardView = ({
     todayData, coreScore, stasisTimer, setStasisTimer, setIsStasisActive, monthlyHealth,
     weeklyPact, onSavePactCommitments, onTogglePactCommitment, onOpenPactReview, activeSkin,
-    validateDay, dateKey, data
+    validateDay, dateKey, data, setObjectiveStatus, updateParameterStatus, STATUSES
 }) => {
     const failureCount = todayData.slots.reduce((acc, s) => acc + s.objectives.filter(o => o.status === 'ÉCHEC').length, 0);
     const hasFailures = failureCount > 0;
 
-    const uncompletedObjectivesList = todayData.slots.flatMap(s =>
-        s.objectives.filter(o => o.status === 'TODO' || o.status === 'PROCESS').map(o => ({ ...o, time: s.time }))
-    );
-    const uncompletedParamsList = todayData.slots.flatMap(s => {
+    const validationList = todayData.slots.flatMap((s, sIdx) => {
+        const slotObjectives = (s.objectives || []).map(o => ({ ...o, itemType: 'obj', slotIdx: sIdx, time: s.time }));
         const habits = data.settings.globalParameters || [];
-        return habits.filter(p => {
-            const status = s.parameterStatuses?.[p.id] || 'TODO';
+        const slotParams = habits.filter(p => {
             const slotHour = typeof s.time === 'number' ? s.time : parseInt(s.time.split(':')[0]);
-            return isHabitActive(p, dateKey, slotHour) && (status === 'TODO' || status === 'PROCESS');
-        }).map(p => ({ ...p, time: s.time }));
-    });
+            return isHabitActive(p, dateKey, slotHour);
+        }).map(p => ({ ...p, itemType: 'param', slotIdx: sIdx, time: s.time, status: s.parameterStatuses?.[p.id] || 'TODO' }));
+
+        return [...slotObjectives, ...slotParams];
+    }).sort((a, b) => a.time.localeCompare(b.time));
+
+    const groupedValidation = validationList.reduce((acc, item) => {
+        if (!acc[item.time]) acc[item.time] = [];
+        acc[item.time].push(item);
+        return acc;
+    }, {});
+
+    const uncompletedCount = validationList.filter(item => item.status === 'TODO' || item.status === 'PROCESS').length;
+    const allStable = validationList.length > 0 && validationList.every(item => item.status === 'STABLE');
+    const anyFailure = validationList.some(item => item.status === 'ÉCHEC');
+
+    let buttonColorClass = 'bg-ishimura-amber text-black hover:bg-ishimura-amber/80 shadow-neon-amber';
+    if (uncompletedCount === 0) {
+        if (anyFailure) buttonColorClass = 'bg-ishimura-red text-white hover:bg-ishimura-red/80 shadow-neon-red';
+        else if (allStable) buttonColorClass = 'bg-ishimura-green text-black hover:bg-ishimura-green/80 shadow-neon-green';
+    }
 
     return (
         <div className="p-8 space-y-8 animate-in fade-in duration-500">
@@ -40,42 +55,65 @@ const DashboardView = ({
                         </div>
                         <button
                             onClick={() => validateDay(dateKey)}
-                            className="px-8 py-3 bg-ishimura-amber text-black font-bold text-xs tracking-[0.3em] hover:bg-ishimura-amber/80 transition-all shadow-neon-amber uppercase"
+                            className={`px-8 py-3 font-bold text-xs tracking-[0.3em] transition-all uppercase ${uncompletedCount === 0 ? buttonColorClass : 'bg-ishimura-gray/20 text-ishimura-gray/40 cursor-not-allowed border border-ishimura-gray/20'}`}
                         >
                             VALIDER_LA_JOURNÉE
                         </button>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div className="space-y-3">
-                            <div className="text-[10px] font-bold opacity-40 tracking-widest uppercase border-l-2 border-ishimura-amber pl-2">OBJECTIFS_ACTIFS ({uncompletedObjectivesList.length})</div>
-                            <div className="space-y-2 max-h-[200px] overflow-y-auto pr-2 custom-scrollbar">
-                                {uncompletedObjectivesList.length === 0 ? (
-                                    <div className="text-[10px] opacity-20 italic">AUCUN_OBJECTIF_EN_ATTENTE</div>
-                                ) : (
-                                    uncompletedObjectivesList.map((obj, i) => (
-                                        <div key={i} className="flex justify-between items-center p-2 border border-current/10 bg-black/20">
-                                            <span className="text-xs font-bold truncate pr-4">{obj.text}</span>
-                                            <span className="text-[8px] opacity-40 font-mono">{obj.time}</span>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
+                    <div className="space-y-4">
+                        <div className="text-[10px] font-bold opacity-40 tracking-widest uppercase border-l-2 border-ishimura-amber pl-2 flex justify-between items-center">
+                            <span>SYSTÈMES_À_SYNCHRONISER ({uncompletedCount})</span>
+                            <span className="text-[8px] opacity-30 italic">TRI_PAR_SÉQUENCE_TEMPORELLE</span>
                         </div>
-                        <div className="space-y-3">
-                            <div className="text-[10px] font-bold opacity-40 tracking-widest uppercase border-l-2 border-ishimura-amber pl-2">PARAMÈTRES_VITAUX ({uncompletedParamsList.length})</div>
-                            <div className="space-y-2 max-h-[200px] overflow-y-auto pr-2 custom-scrollbar">
-                                {uncompletedParamsList.length === 0 ? (
-                                    <div className="text-[10px] opacity-20 italic">TOUS_LES_SYSTÈMES_NOMINAUX</div>
-                                ) : (
-                                    uncompletedParamsList.map((p, i) => (
-                                        <div key={i} className="flex justify-between items-center p-2 border border-current/10 bg-black/20">
-                                            <span className="text-xs font-bold truncate pr-4">{p.text}</span>
-                                            <span className="text-[8px] opacity-40 font-mono">{p.time}</span>
+
+                        <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
+                            {Object.entries(groupedValidation).length === 0 ? (
+                                <div className="text-[10px] opacity-20 italic p-4 border border-dashed border-current/10 text-center">AUCUNE_DONNÉE_À_SYNCHRONISER_POUR_CETTE_PÉRIODE</div>
+                            ) : (
+                                Object.entries(groupedValidation).map(([time, items]) => {
+                                    const allCompleted = items.every(item => item.status !== 'TODO' && item.status !== 'PROCESS');
+                                    return (
+                                        <div key={time} className={`industrial-border flex overflow-hidden transition-all duration-500 ${allCompleted ? 'opacity-40 border-current/10' : 'border-ishimura-amber/30 bg-ishimura-amber/5'}`}>
+                                            <div className={`w-16 flex items-center justify-center font-mono text-xs font-bold border-r transition-colors duration-500 ${allCompleted ? 'border-current/10 opacity-40' : 'border-ishimura-amber/30 bg-ishimura-amber/10 text-ishimura-amber'}`}>
+                                                {time}
+                                            </div>
+                                            <div className="flex-1 divide-y divide-current/5">
+                                                {items.map((item, i) => {
+                                                    const isUncompleted = item.status === 'TODO' || item.status === 'PROCESS';
+                                                    return (
+                                                        <div key={`${item.itemType}-${item.id}-${i}`} className="flex flex-col md:flex-row md:items-center justify-between p-3 hover:bg-current/5 transition-all">
+                                                            <div className="flex flex-col mb-2 md:mb-0">
+                                                                <span className="text-[7px] opacity-40 font-bold tracking-tighter uppercase">{item.itemType === 'obj' ? 'OBJECTIF' : 'PARAMÈTRE'}</span>
+                                                                <span className={`text-xs font-bold truncate max-w-[200px] md:max-w-[400px] ${isUncompleted ? 'text-ishimura-amber' : ''}`}>{item.text}</span>
+                                                            </div>
+                                                            <div className="flex gap-1">
+                                                                {STATUSES.filter(s => s.id !== 'TODO' && s.id !== 'PROCESS').map(st => (
+                                                                    <button
+                                                                        key={st.id}
+                                                                        onClick={() => {
+                                                                            if (item.itemType === 'obj') {
+                                                                                setObjectiveStatus(item.slotIdx, item.id, st.id);
+                                                                            } else {
+                                                                                updateParameterStatus(item.slotIdx, item.id, st.id);
+                                                                            }
+                                                                        }}
+                                                                        className={`px-3 py-1 text-[8px] font-bold border transition-all ${item.status === st.id
+                                                                            ? `${st.border} text-black ${st.id === 'STABLE' ? 'bg-ishimura-green' : st.id === 'BOF' ? 'bg-ishimura-amber' : 'bg-ishimura-red'}`
+                                                                            : 'border-current/10 opacity-30 hover:opacity-100'}`}
+                                                                    >
+                                                                        {st.label}
+                                                                    </button>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
                                         </div>
-                                    ))
-                                )}
-                            </div>
+                                    );
+                                })
+                            )}
                         </div>
                     </div>
                 </div>
