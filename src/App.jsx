@@ -22,7 +22,7 @@ import WeeklyPactCard from './components/WeeklyPactCard';
 
 // --- HOOKS & UTILS ---
 import { useGameMechanics } from './hooks/useGameMechanics';
-import { formatDate, getWeekNumber } from './utils/calculations';
+import { formatDate, getWeekNumber, isHabitActive } from './utils/calculations';
 
 // --- CONSTANTS ---
 const STATUSES = [
@@ -76,9 +76,9 @@ const App = () => {
                 defaultSlots: DEFAULT_SLOTS,
                 defaultObjectives: [],
                 globalParameters: [
-                    { id: 1, text: "SANTÉ_PHYSIQUE", scope: 'ALWAYS' },
-                    { id: 2, text: "STABILITÉ_MENTALE", scope: 'ALWAYS' },
-                    { id: 3, text: "RÉSERVES_O2", scope: 'ALWAYS' }
+                    { id: 1, text: "SANTÉ_PHYSIQUE", scope: 'ALWAYS', hours: [], days: [1, 2, 3, 4, 5, 6, 0], recurrence: 'ALWAYS' },
+                    { id: 2, text: "STABILITÉ_MENTALE", scope: 'ALWAYS', hours: [], days: [1, 2, 3, 4, 5, 6, 0], recurrence: 'ALWAYS' },
+                    { id: 3, text: "RÉSERVES_O2", scope: 'ALWAYS', hours: [], days: [1, 2, 3, 4, 5, 6, 0], recurrence: 'ALWAYS' }
                 ],
                 selectedTheme: 'clarke',
                 pactEnabled: true,
@@ -205,56 +205,47 @@ const App = () => {
         setIsPactReviewOpen(false);
     };
 
-    useEffect(() => {
-        const historyEntries = Object.entries(data.history);
-        const today = formatDate(new Date());
-        let hasChanges = false;
-        const newHistory = { ...data.history };
-
-        historyEntries.forEach(([date, dayData]) => {
-            if (date < today) {
-                let dayChanged = false;
-                const updatedSlots = dayData.slots.map(slot => {
-                    let slotChanged = false;
-                    const updatedObjectives = (slot.objectives || []).map(obj => {
-                        if (obj.status === 'TODO' || obj.status === 'PROCESS') {
-                            slotChanged = true;
-                            return { ...obj, status: 'ÉCHEC' };
-                        }
-                        return obj;
-                    });
-                    const updatedParams = { ...(slot.parameterStatuses || {}) };
-                    (data.settings.globalParameters || []).forEach(p => {
-                        if (!updatedParams[p.id] || updatedParams[p.id] === 'TODO' || updatedParams[p.id] === 'PROCESS') {
-                            updatedParams[p.id] = 'ÉCHEC';
-                            slotChanged = true;
-                        }
-                    });
-                    if (slotChanged) {
-                        dayChanged = true;
-                        return { ...slot, objectives: updatedObjectives, parameterStatuses: updatedParams };
-                    }
-                    return slot;
-                });
-                if (dayChanged) {
-                    newHistory[date] = { ...dayData, slots: updatedSlots };
-                    hasChanges = true;
-                }
-            }
-        });
-
-        if (hasChanges) {
-            setData(prev => ({ ...prev, history: newHistory }));
-        }
-    }, []);
+    // Legacy useEffect removed as per V7 plan
 
     // --- LOGIC FUNCTIONS ---
     const dateKey = formatDate(currentDate);
-    const todayData = data.history[dateKey] || { slots: data.settings.defaultSlots.map(time => ({ time, objectives: [], parameterStatuses: {}, mood: 'neutral' })), writtenLog: '' };
+
+    const injectHabits = useCallback((date, slots) => {
+        const habits = data.settings.globalParameters || [];
+
+        console.log(`[INJECT_V7] Traitement du ${date}`);
+
+        return slots.map(slot => {
+            const slotHour = typeof slot.time === 'number' ? slot.time : parseInt(slot.time.split(':')[0]);
+            const newParams = { ...(slot.parameterStatuses || {}) };
+
+            habits.forEach(habit => {
+                if (isHabitActive(habit, date, slotHour)) {
+                    if (!newParams[habit.id]) {
+                        console.log(`  -> Injection de "${habit.text}" à ${slotHour}h`);
+                        newParams[habit.id] = 'TODO';
+                    }
+                }
+            });
+
+            return { ...slot, parameterStatuses: newParams };
+        });
+    }, [data.settings.globalParameters]);
+
+    const todayData = data.history[dateKey] || {
+        slots: injectHabits(dateKey, data.settings.defaultSlots.map(time => ({
+            time,
+            objectives: [],
+            parameterStatuses: {},
+            mood: 'neutral'
+        }))),
+        writtenLog: '',
+        validated: false
+    };
 
     const updateTodayData = (newData) => {
-        const todayStr = formatDate(new Date());
-        if (dateKey > todayStr) return; // Ne pas sauvegarder les jours futurs
+        // Autoriser la sauvegarde si le jour n'est pas encore validé
+        if (todayData.validated) return;
 
         setData(prev => ({
             ...prev,
@@ -277,16 +268,22 @@ const App = () => {
         }
         const newSlots = [...todayData.slots, { time, objectives: [], parameterStatuses: {}, mood: 'neutral', importance: 'STANDARD' }].sort((a, b) => a.time.localeCompare(b.time));
         updateTodayData({ ...todayData, slots: newSlots });
-        setIsModalOpen(false);
+        setModalConfig(prev => ({ ...prev, isOpen: false }));
     };
 
-    const addObjective = (slotIdx, text) => {
+    const addObjective = (slotIdx, text, importance = 'STANDARD', type = 'manual') => {
         if (!text.trim()) return;
         const newSlots = todayData.slots.map((slot, idx) => {
             if (idx === slotIdx) {
                 return {
                     ...slot,
-                    objectives: [...(slot.objectives || []), { id: Date.now(), text: text.toUpperCase(), status: 'TODO' }]
+                    objectives: [...(slot.objectives || []), {
+                        id: Date.now(),
+                        text: text.toUpperCase(),
+                        status: 'TODO',
+                        importance,
+                        type
+                    }]
                 };
             }
             return slot;
@@ -329,15 +326,145 @@ const App = () => {
         updateTodayData({ ...todayData, slots: newSlots });
     };
 
-    const addParameter = (slotIdx, text, scope) => {
-        if (!text.trim()) return;
-        const newParam = { id: Date.now(), text: text.toUpperCase(), scope, date: dateKey, time: todayData.slots[slotIdx].time, week: getWeekNumber(currentDate) };
-        setData(prev => ({
-            ...prev,
-            settings: { ...prev.settings, globalParameters: [...(prev.settings.globalParameters || []), newParam] }
-        }));
+    const syncHabitToHistory = (habitId, history, settings) => {
+        const habit = settings.globalParameters.find(h => h.id === habitId);
+        if (!habit) return history;
+
+        const todayStr = formatDate(new Date());
+        const updatedHistory = { ...history };
+
+        Object.keys(updatedHistory).forEach(date => {
+            if (date >= todayStr && !updatedHistory[date].validated) {
+                const d = new Date(date + 'T00:00:00');
+                const dayOfWeek = d.getDay();
+
+                // Check recurrence range
+                let inRange = true;
+                if (habit.recurrence === 'WEEK') {
+                    const habitDate = new Date(habit.date + 'T00:00:00');
+                    const diff = (d - habitDate) / (1000 * 60 * 60 * 24);
+                    if (diff < 0 || diff > 7) inRange = false;
+                } else if (habit.recurrence === 'MONTH') {
+                    const habitDate = new Date(habit.date + 'T00:00:00');
+                    const diff = (d - habitDate) / (1000 * 60 * 60 * 24);
+                    if (diff < 0 || diff > 30) inRange = false;
+                }
+
+                if (inRange && ((habit.days || []).length === 0 || habit.days.includes(dayOfWeek))) {
+                    updatedHistory[date] = {
+                        ...updatedHistory[date],
+                        slots: updatedHistory[date].slots.map(slot => {
+                            const slotHour = typeof slot.time === 'number' ? slot.time : parseInt(slot.time.split(':')[0]);
+                            const matchesHour = (habit.hours || []).length === 0 || habit.hours.includes(slotHour);
+
+                            if (matchesHour && !slot.parameterStatuses[habitId]) {
+                                return {
+                                    ...slot,
+                                    parameterStatuses: { ...slot.parameterStatuses, [habitId]: 'TODO' }
+                                };
+                            }
+                            return slot;
+                        })
+                    };
+                }
+            }
+        });
+        return updatedHistory;
+    };
+
+    const cleanObsoleteHabits = (history, settings) => {
+        const todayStr = formatDate(new Date());
+        const updatedHistory = { ...history };
+        const habits = settings.globalParameters;
+
+        console.log(`[CLEAN_V7] Nettoyage des habitudes obsolètes à partir de ${todayStr}`);
+
+        Object.keys(updatedHistory).forEach(date => {
+            if (date >= todayStr && !updatedHistory[date].validated) {
+                updatedHistory[date] = {
+                    ...updatedHistory[date],
+                    slots: updatedHistory[date].slots.map(slot => {
+                        const slotHour = typeof slot.time === 'number' ? slot.time : parseInt(slot.time.split(':')[0]);
+                        const newParams = { ...slot.parameterStatuses };
+                        let changed = false;
+
+                        Object.keys(newParams).forEach(habitId => {
+                            // Only clean if status is TODO
+                            if (newParams[habitId] !== 'TODO') return;
+
+                            const habit = habits.find(h => h.id.toString() === habitId.toString());
+                            if (!habit) {
+                                console.log(`  -> Retrait de l'habitude supprimée (${habitId}) de ${date} ${slotHour}h`);
+                                delete newParams[habitId];
+                                changed = true;
+                                return;
+                            }
+
+                            if (!isHabitActive(habit, date, slotHour)) {
+                                console.log(`  -> Retrait de "${habit.text}" de ${date} ${slotHour}h (critères non remplis)`);
+                                delete newParams[habitId];
+                                changed = true;
+                            }
+                        });
+
+                        return changed ? { ...slot, parameterStatuses: newParams } : slot;
+                    })
+                };
+            }
+        });
+        return updatedHistory;
+    };
+
+    const addParameter = (slotIdx, text, scope, hours = [], days = [], recurrence = 'ALWAYS') => {
+        const newParam = {
+            id: Date.now(),
+            text: text.toUpperCase(),
+            scope,
+            hours,
+            days,
+            recurrence,
+            date: dateKey
+        };
+
+        setData(prev => {
+            const updatedSettings = {
+                ...prev.settings,
+                globalParameters: [...(prev.settings.globalParameters || []), newParam]
+            };
+
+            // 1. Clean first (optional for add, but good for consistency)
+            let updatedHistory = cleanObsoleteHabits(prev.history, updatedSettings);
+            // 2. Sync the new habit
+            updatedHistory = syncHabitToHistory(newParam.id, updatedHistory, updatedSettings);
+
+            return {
+                ...prev,
+                settings: updatedSettings,
+                history: updatedHistory
+            };
+        });
         setAddingParamToSlot(null);
         setParamInputText('');
+    };
+
+    const updateParameter = (paramId, updates) => {
+        setData(prev => {
+            const updatedSettings = {
+                ...prev.settings,
+                globalParameters: prev.settings.globalParameters.map(p =>
+                    p.id === paramId ? { ...p, ...updates } : p
+                )
+            };
+
+            let updatedHistory = cleanObsoleteHabits(prev.history, updatedSettings);
+            updatedHistory = syncHabitToHistory(paramId, updatedHistory, updatedSettings);
+
+            return {
+                ...prev,
+                settings: updatedSettings,
+                history: updatedHistory
+            };
+        });
     };
 
     const updateParameterStatus = (slotIdx, paramId, status) => {
@@ -412,16 +539,27 @@ const App = () => {
         setAlertConfig({ isOpen: true, title: 'RAPPORT_DE_MISSION', message });
     };
 
-    const closeLog = () => {
+    const validateDay = (date) => {
+        const dayData = data.history[date];
+        if (!dayData) return;
+
         const allStatuses = [];
-        todayData.slots.forEach(s => {
+        dayData.slots.forEach(s => {
             s.objectives.forEach(o => allStatuses.push(o.status));
-            (data.settings.globalParameters || []).forEach(p => allStatuses.push(s.parameterStatuses?.[p.id] || 'TODO'));
+            (data.settings.globalParameters || []).forEach(p => {
+                const d = new Date(date);
+                if (p.days.includes(d.getDay())) {
+                    const slotHour = parseInt(s.time.split(':')[0]);
+                    if (p.hours.length === 0 || p.hours.includes(slotHour)) {
+                        allStatuses.push(s.parameterStatuses?.[p.id] || 'TODO');
+                    }
+                }
+            });
         });
 
         const hasActive = allStatuses.some(status => status === 'TODO' || status === 'PROCESS');
         if (hasActive) {
-            setAlertConfig({ isOpen: true, title: "SYNCHRONISATION_INTERROMPUE", message: "LOG_INCOMPLET : DES_OBJECTIFS_SONT_ENCORE_ACTIFS" });
+            setAlertConfig({ isOpen: true, title: "SYNCHRONISATION_INTERROMPUE", message: "LOG_INCOMPLET : DES_OBJECTIFS_OU_PARAMÈTRES_SONT_ENCORE_ACTIFS" });
             return;
         }
 
@@ -431,7 +569,7 @@ const App = () => {
         setData(prev => ({
             ...prev,
             settings: { ...prev.settings, stasisStreak: newStreak, nodes: (prev.settings.nodes || 0) + nodesToAdd },
-            history: { ...prev.history, [dateKey]: { ...todayData, nodeAwarded: nodesToAdd > 0 } }
+            history: { ...prev.history, [date]: { ...dayData, validated: true, nodeAwarded: nodesToAdd > 0 } }
         }));
 
         const title = isPerfect ? "SYNCHRONISATION_RÉUSSIE" : "SYNCHRONISATION_PARTIELLE";
@@ -440,6 +578,8 @@ const App = () => {
             : "LOG_TERMINÉ : RÉCUPÉRATION_DE_DONNÉES_PARTIELLE (ÉCHECS_DÉTECTÉS). MOMENTUM_RÉINITIALISÉ.";
         setAlertConfig({ isOpen: true, title, message });
     };
+
+    const closeLog = () => validateDay(dateKey);
 
     // --- PROJECT FUNCTIONS ---
     const handleAddProject = () => {
@@ -564,6 +704,23 @@ const App = () => {
         }
     }, [injectFakeData]);
 
+    useEffect(() => {
+        const hasPurged = localStorage.getItem('ishimura_history_purged_v7');
+        if (!hasPurged && data.history && data.settings.globalParameters) {
+            console.log("--- PURGE_ET_RESYNC_V7_DÉMARRÉE ---");
+            setData(prev => {
+                let updatedHistory = cleanObsoleteHabits(prev.history, prev.settings);
+                // Re-sync all habits
+                prev.settings.globalParameters.forEach(habit => {
+                    updatedHistory = syncHabitToHistory(habit.id, updatedHistory, prev.settings);
+                });
+                return { ...prev, history: updatedHistory };
+            });
+            localStorage.setItem('ishimura_history_purged_v7', 'true');
+            console.log("--- PURGE_ET_RESYNC_V7_TERMINÉE ---");
+        }
+    }, [data.history, data.settings]);
+
     const renderContent = () => {
         switch (activePage) {
             case 'accueil': return (
@@ -579,6 +736,9 @@ const App = () => {
                     onTogglePactCommitment={handleTogglePactCommitment}
                     onOpenPactReview={() => setIsPactReviewOpen(true)}
                     activeSkin={data.settings.activeSkin}
+                    validateDay={validateDay}
+                    dateKey={dateKey}
+                    data={data}
                 />
             );
             case 'journee': return (
@@ -591,6 +751,7 @@ const App = () => {
                     addingParamToSlot={addingParamToSlot} setAddingParamToSlot={setAddingParamToSlot} paramInputText={paramInputText} setParamInputText={setParamInputText}
                     addParameter={addParameter} STATUSES={STATUSES} data={data} currentWeek={getWeekNumber(currentDate)} totalInstability={totalInstability}
                     updateSlotImportance={updateSlotImportance} stasisFocus={stasisFocus} setStasisFocus={setStasisFocus} isStasisActive={isStasisActive}
+                    projects={data.projects}
                 />
             );
             case 'projets': return <ProjectsView data={data} showArchived={showArchived} setShowArchived={setShowArchived} handleAddProject={handleAddProject} setEditingProject={setEditingProject} archiveProject={archiveProject} icons={icons} palette={palette} importances={importances} setTrackingProject={setTrackingProject} setActivePage={setActivePage} />;

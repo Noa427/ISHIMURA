@@ -11,8 +11,13 @@ const DailyLogView = ({
     deleteParameter, setObjectiveStatus, deleteObjective, addObjective,
     addingParamToSlot, setAddingParamToSlot, paramInputText, setParamInputText,
     addParameter, STATUSES, data, currentWeek, totalInstability, updateSlotImportance,
-    stasisFocus, setStasisFocus, isStasisActive
+    stasisFocus, setStasisFocus, isStasisActive, projects
 }) => {
+    const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
+    const [selectedSlotForProject, setSelectedSlotForProject] = useState(null);
+    const [paramHours, setParamHours] = useState([]);
+    const [paramDays, setParamDays] = useState([]);
+    const [paramRecurrence, setParamRecurrence] = useState('ALWAYS');
     const IMPORTANCES = [
         { id: 'STANDARD', label: 'PROTOCOLE_STANDARD', color: 'border-ishimura-gray/60', textColor: 'text-ishimura-gray' },
         { id: 'INFESTATION', label: 'ALERTE_INFESTATION', color: 'border-ishimura-cyan', textColor: 'text-ishimura-cyan' },
@@ -48,9 +53,6 @@ const DailyLogView = ({
                     <div className="flex gap-4">
                         <button onClick={addSlot} className="flex items-center gap-2 px-4 py-2 border border-current/30 hover:bg-current/10 transition-all text-[10px] font-bold tracking-widest">
                             <Plus size={14} /> AJOUTER_CRÉNEAU
-                        </button>
-                        <button onClick={closeDayManually} className="flex items-center gap-2 px-4 py-2 bg-ishimura-red text-black font-bold text-[10px] tracking-widest hover:bg-ishimura-red/80 transition-all shadow-neon-red">
-                            <Shield size={14} /> CLÔTURER_MISSION
                         </button>
                     </div>
                 )}
@@ -106,14 +108,11 @@ const DailyLogView = ({
                                         <Activity size={12} /> PARAMÈTRES_VITAUX
                                     </div>
                                     <div className="grid grid-cols-1 gap-3">
-                                        {(data.settings.globalParameters || []).filter(p => {
-                                            if (p.scope === 'ALWAYS') return true;
-                                            if (p.scope === 'DAY' && p.date === dateKey) return true;
-                                            if (p.scope === 'WEEK' && p.week === currentWeek) return true;
-                                            if (p.scope === 'HOUR' && p.time === slot.time && p.date === dateKey) return true;
-                                            return false;
-                                        }).map(param => {
-                                            const paramStatus = slot.parameterStatuses?.[param.id] || 'TODO';
+                                        {Object.keys(slot.parameterStatuses || {}).map(paramId => {
+                                            const param = (data.settings.globalParameters || []).find(p => p.id.toString() === paramId.toString());
+                                            if (!param) return null;
+
+                                            const paramStatus = slot.parameterStatuses[paramId] || 'TODO';
                                             const statusInfo = STATUSES.find(s => s.id === paramStatus) || STATUSES[0];
                                             const isFocused = stasisFocus?.type === 'param' && stasisFocus?.id === param.id;
                                             return (
@@ -150,43 +149,25 @@ const DailyLogView = ({
                                         })}
                                         {/* Add parameter button — locked for past dates */}
                                         {!isPastDate && (
-                                            addingParamToSlot === sIdx ? (
-                                                <div className="p-4 border border-current/20 space-y-4 animate-in slide-in-from-top-2" style={{ backgroundColor: 'var(--theme-bg-card)' }}>
-                                                    <input
-                                                        autoFocus
-                                                        type="text"
-                                                        value={paramInputText}
-                                                        onChange={(e) => setParamInputText(e.target.value)}
-                                                        placeholder="NOM_DU_PARAMÈTRE..."
-                                                        className="w-full border border-current/30 p-2 text-xs focus:outline-none focus:border-current"
-                                                        style={{ backgroundColor: 'var(--theme-bg-input)' }}
-                                                    />
-                                                    <div className="flex gap-2">
-                                                        {['HOUR', 'DAY', 'WEEK', 'ALWAYS'].map(scope => (
-                                                            <button
-                                                                key={scope}
-                                                                onClick={() => addParameter(sIdx, paramInputText, scope)}
-                                                                className="flex-1 text-[8px] font-bold py-2 border border-current/30 hover:bg-current/10 transition-all"
-                                                            >
-                                                                {scope}
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                    <button onClick={() => setAddingParamToSlot(null)} className="w-full text-[8px] font-bold py-1 opacity-40 hover:opacity-100">ANNULER</button>
-                                                </div>
-                                            ) : (
-                                                <button onClick={() => setAddingParamToSlot(sIdx)} className="w-full py-3 border border-dashed border-current/20 text-[10px] font-bold tracking-widest opacity-30 hover:opacity-100 hover:bg-current/5 transition-all">
-                                                    [+ PARAMÈTRE]
-                                                </button>
-                                            )
+                                            <button onClick={() => setAddingParamToSlot(sIdx)} className="w-full py-3 border border-dashed border-current/20 text-[10px] font-bold tracking-widest opacity-30 hover:opacity-100 hover:bg-current/5 transition-all">
+                                                [+ PARAMÈTRE]
+                                            </button>
                                         )}
                                     </div>
                                 </div>
 
                                 {/* OBJECTIVES */}
                                 <div className="space-y-4">
-                                    <div className="text-[10px] font-bold tracking-[0.3em] opacity-30 mb-4 flex items-center gap-2 uppercase">
-                                        <Target size={12} /> OBJECTIFS_DE_MISSION
+                                    <div className="text-[10px] font-bold tracking-[0.3em] opacity-30 mb-4 flex items-center justify-between uppercase">
+                                        <div className="flex items-center gap-2"><Target size={12} /> OBJECTIFS_DE_MISSION</div>
+                                        {!isPastDate && (
+                                            <button
+                                                onClick={() => { setSelectedSlotForProject(sIdx); setIsProjectModalOpen(true); }}
+                                                className="text-[8px] border border-current/30 px-2 py-1 hover:bg-current/10 transition-all"
+                                            >
+                                                + DEPUIS_PROJET
+                                            </button>
+                                        )}
                                     </div>
                                     <div className="grid grid-cols-1 gap-3">
                                         {(slot.objectives || []).map((obj) => {
@@ -202,7 +183,10 @@ const DailyLogView = ({
                                                     <div className="flex items-center justify-between mb-3">
                                                         <div className="flex items-center gap-4">
                                                             <div className={`w-3 h-3 ${statusInfo.glow.split(' ')[1] || 'bg-ishimura-gray'}`}></div>
-                                                            <span className={`text-sm font-bold tracking-wide ${statusInfo.color} ${statusInfo.glow.split(' ')[0]}`}>{obj.text}</span>
+                                                            <div className="flex flex-col">
+                                                                {obj.type === 'project' && <span className="text-[8px] font-bold opacity-40 tracking-tighter uppercase">PROJET</span>}
+                                                                <span className={`text-sm font-bold tracking-wide ${statusInfo.color} ${statusInfo.glow.split(' ')[0]}`}>{obj.text}</span>
+                                                            </div>
                                                         </div>
                                                         {!isPastDate && (
                                                             <button onClick={() => deleteObjective(sIdx, obj.id)} className="opacity-0 group-hover:opacity-100 text-ishimura-red/60 hover:text-ishimura-red"><Trash2 size={14} /></button>
@@ -227,13 +211,25 @@ const DailyLogView = ({
                                         {!isPastDate && (
                                             <div className="relative">
                                                 <input
+                                                    id={`obj-input-${sIdx}`}
                                                     type="text"
                                                     placeholder="AJOUTER_OBJECTIF ..."
                                                     className="w-full border border-current/30 p-4 text-xs font-bold tracking-widest focus:outline-none focus:border-current placeholder:opacity-20"
                                                     style={{ backgroundColor: 'var(--theme-bg-input)' }}
                                                     onKeyDown={(e) => { if (e.key === 'Enter') { addObjective(sIdx, e.target.value); e.target.value = ''; } }}
                                                 />
-                                                <div className="absolute right-4 top-1/2 -translate-y-1/2 opacity-20"><Plus size={16} /></div>
+                                                <div
+                                                    className="absolute right-4 top-1/2 -translate-y-1/2 opacity-20 hover:opacity-100 cursor-pointer transition-all"
+                                                    onClick={() => {
+                                                        const input = document.getElementById(`obj-input-${sIdx}`);
+                                                        if (input && input.value.trim()) {
+                                                            addObjective(sIdx, input.value);
+                                                            input.value = '';
+                                                        }
+                                                    }}
+                                                >
+                                                    <Plus size={16} />
+                                                </div>
                                             </div>
                                         )}
                                     </div>
@@ -260,25 +256,153 @@ const DailyLogView = ({
                 />
             </div>
 
-            {/* Closure Section */}
-            {dateKey === formatDate(new Date()) && (
-                <div className="mt-12 flex flex-col items-center gap-4">
-                    <div className="text-[10px] font-bold tracking-[0.3em] opacity-40 uppercase">CLÔTURE_DE_LA_MISSION</div>
-                    <button
-                        onClick={closeDayManually}
-                        disabled={!canCloseDay}
-                        className={`w-full py-6 industrial-border flex items-center justify-center gap-4 transition-all ${canCloseDay ? 'bg-ishimura-red/20 border-ishimura-red text-ishimura-red hover:bg-ishimura-red/30 glow-red' : 'opacity-20 cursor-not-allowed'}`}
-                    >
-                        <Shield size={24} />
-                        <span className="text-xl font-bold tracking-[0.4em]">CLÔTURER_LA_JOURNÉE</span>
-                    </button>
-                    {!canCloseDay && (
-                        <div className="text-[10px] opacity-30 italic">
-                            DISPONIBLE_APRÈS_LE_DERNIER_CRÉNEAU_ENREGISTRÉ ({lastSlotTime})
+            {/* Project Steps Modal - Placeholder for now, will be created next */}
+            {
+                isProjectModalOpen && (
+                    <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+                        <div className="bg-ishimura-gray/10 border border-current p-8 max-w-2xl w-full">
+                            <h2 className="text-xl font-bold mb-4">SÉLECTIONNER_ÉTAPES_PROJET</h2>
+                            <div className="max-h-[60vh] overflow-y-auto space-y-4 mb-6">
+                                {projects.filter(p => p.status === 'active').map(project => (
+                                    <div key={project.id} className="space-y-2">
+                                        <div className="text-[10px] font-bold opacity-50" style={{ color: project.color }}>{project.name}</div>
+                                        {[...(project.mainObjectives || []), ...(project.primarySteps || []), ...(project.secondarySteps || [])]
+                                            .filter(s => s.status !== 'done' && s.status !== 'DONE')
+                                            .map(step => (
+                                                <button
+                                                    key={step.id}
+                                                    onClick={() => {
+                                                        addObjective(selectedSlotForProject, step.text, project.importance, 'project');
+                                                        setIsProjectModalOpen(false);
+                                                    }}
+                                                    className="w-full text-left p-3 border border-current/20 hover:bg-current/10 text-xs flex justify-between items-center"
+                                                >
+                                                    <span>{step.text}</span>
+                                                    <span className="text-[8px] opacity-40">{project.importance}</span>
+                                                </button>
+                                            ))}
+                                    </div>
+                                ))}
+                            </div>
+                            <button onClick={() => setIsProjectModalOpen(false)} className="w-full py-2 border border-current/40 text-[10px] font-bold">ANNULER</button>
                         </div>
-                    )}
-                </div>
-            )}
+                    </div>
+                )
+            }
+            {/* Parameter Modal */}
+            {
+                addingParamToSlot !== null && (
+                    <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+                        <div className="bg-ishimura-gray/10 border border-current p-8 max-w-2xl w-full space-y-6">
+                            <h2 className="text-xl font-bold tracking-widest uppercase">CONFIGURER_PARAMÈTRE_VITAL</h2>
+
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-bold opacity-40 uppercase">DÉSIGNATION</label>
+                                <input
+                                    autoFocus
+                                    type="text"
+                                    value={paramInputText}
+                                    onChange={(e) => setParamInputText(e.target.value)}
+                                    placeholder="NOM_DU_PARAMÈTRE..."
+                                    className="w-full border border-current/30 p-3 text-xs focus:outline-none focus:border-current"
+                                    style={{ backgroundColor: 'var(--theme-bg-input)' }}
+                                />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-8">
+                                <div className="space-y-4">
+                                    <label className="text-[10px] font-bold opacity-40 uppercase">JOURS_D'ACTIVATION</label>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].map((day) => {
+                                            return (
+                                                <button
+                                                    key={day}
+                                                    onClick={() => {
+                                                        const currentDays = paramDays || [];
+                                                        const newDays = currentDays.includes(day)
+                                                            ? currentDays.filter(d => d !== day)
+                                                            : [...currentDays, day];
+                                                        setParamDays(newDays);
+                                                    }}
+                                                    className={`text-[8px] font-bold py-2 border transition-all ${(paramDays || []).includes(day) ? 'border-current bg-current/10' : 'border-current/10 opacity-40'}`}
+                                                >
+                                                    {day.toUpperCase()}
+                                                </button>
+                                            );
+                                        })}
+                                        <button
+                                            onClick={() => setParamDays(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'])}
+                                            className="col-span-2 text-[8px] font-bold py-2 border border-current/30 hover:bg-current/10"
+                                        >
+                                            TOUTE_LA_SEMAINE
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-4">
+                                    <label className="text-[10px] font-bold opacity-40 uppercase">HEURES_D'ACTIVATION</label>
+                                    <div className="grid grid-cols-4 gap-1 max-h-[150px] overflow-y-auto pr-2 custom-scrollbar">
+                                        {todayData.slots.map(slot => {
+                                            const h = parseInt(slot.time.split(':')[0]);
+                                            return (
+                                                <button
+                                                    key={slot.time}
+                                                    onClick={() => {
+                                                        const currentHours = paramHours || [];
+                                                        const newHours = currentHours.includes(h)
+                                                            ? currentHours.filter(hour => hour !== h)
+                                                            : [...currentHours, h];
+                                                        setParamHours(newHours);
+                                                    }}
+                                                    className={`text-[8px] font-bold py-2 border transition-all ${(paramHours || []).includes(h) ? 'border-current bg-current/10' : 'border-current/10 opacity-40'}`}
+                                                >
+                                                    {slot.time}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    <div className="text-[8px] opacity-30 italic">VIDE = TOUS_LES_CRÉNEAUX</div>
+                                </div>
+                            </div>
+
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-bold opacity-40 uppercase">RÉCURRENCE</label>
+                                <div className="flex gap-2">
+                                    {[
+                                        { id: 'WEEK', label: 'CETTE_SEMAINE' },
+                                        { id: 'MONTH', label: 'CE_MOIS' },
+                                        { id: 'ALWAYS', label: 'TOUJOURS' }
+                                    ].map(rec => (
+                                        <button
+                                            key={rec.id}
+                                            onClick={() => setParamRecurrence(rec.id)}
+                                            className={`flex-1 text-[8px] font-bold py-2 border transition-all ${(paramRecurrence || 'ALWAYS') === rec.id ? 'border-current bg-current/10' : 'border-current/10 opacity-40'}`}
+                                        >
+                                            {rec.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="flex gap-4 pt-4">
+                                <button onClick={() => setAddingParamToSlot(null)} className="flex-1 py-3 border border-current/30 text-[10px] font-bold hover:bg-current/5">ANNULER</button>
+                                <button
+                                    onClick={() => {
+                                        addParameter(addingParamToSlot, paramInputText, 'ALWAYS', paramHours, paramDays, paramRecurrence || 'ALWAYS');
+                                        setParamHours([]);
+                                        setParamDays([]);
+                                        setParamRecurrence('ALWAYS');
+                                    }}
+                                    className="flex-1 py-3 bg-ishimura-amber text-black text-[10px] font-bold hover:opacity-80"
+                                    style={{ backgroundColor: data.settings.activeSkin === 'cyan' ? 'var(--ishimura-cyan)' : 'var(--ishimura-amber)' }}
+                                >
+                                    ENREGISTRER_PARAMÈTRE
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )
+            }
         </div>
     );
 };

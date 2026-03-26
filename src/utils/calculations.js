@@ -10,6 +10,30 @@ export const formatDate = (date) => {
     return `${year}-${month}-${day}`;
 };
 
+export const getDayName = (dateStr) => {
+    const days = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+    const d = new Date(dateStr + 'T00:00:00');
+    return days[d.getDay()];
+};
+
+export const isHabitActive = (habit, date, hour) => {
+    if (!habit.hours || habit.hours.length === 0) return false;
+    if (!habit.hours.includes(hour)) return false;
+
+    if (!habit.days || habit.days.length === 0) return false;
+    const dayName = getDayName(date);
+    if (!habit.days.includes(dayName)) return false;
+
+    // Recurrence check (simplified for now as requested)
+    if (habit.recurrence === 'week') {
+        // Could add week number check here if needed
+    } else if (habit.recurrence === 'month') {
+        // Could add month check here if needed
+    }
+
+    return true;
+};
+
 export const getWeekNumber = (d) => {
     d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
     d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
