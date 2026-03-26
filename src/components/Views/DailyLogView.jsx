@@ -12,7 +12,7 @@ const DailyLogView = ({
     deleteParameter, setObjectiveStatus, deleteObjective, addObjective,
     addingParamToSlot, setAddingParamToSlot, paramInputText, setParamInputText,
     addParameter, STATUSES, data, currentWeek, totalInstability, updateSlotImportance,
-    stasisFocus, setStasisFocus, isStasisActive, projects
+    stasisFocus, setStasisFocus, isStasisActive, projects, setData
 }) => {
     const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
     const [isDeleteSlotModalOpen, setIsDeleteSlotModalOpen] = useState(false);
@@ -102,11 +102,11 @@ const DailyLogView = ({
                                         ))}
                                     </div>
                                     {!isPastDate && (
-                                        <button 
+                                        <button
                                             onClick={() => {
-                                                slotToDeleteRef.current = sIdx;
+                                                slotToDeleteRef.current = slot;
                                                 setIsDeleteSlotModalOpen(true);
-                                            }} 
+                                            }}
                                             className="text-ishimura-red/40 hover:text-ishimura-red transition-colors"
                                         >
                                             <Trash2 size={16} />
@@ -276,13 +276,14 @@ const DailyLogView = ({
                     <div className="bg-ishimura-gray/10 border border-current p-8 max-w-md w-full">
                         <h2 className="text-xl font-bold mb-4 uppercase">CONFIRMATION_DE_SUPPRESSION</h2>
                         <p className="text-sm mb-6">SUPPRIMER_CE_CRÉNEAU_POUR:</p>
-                        
+
                         <div className="grid grid-cols-1 gap-3 mb-6">
                             <button
                                 onClick={() => {
+                                    const slotToDelete = slotToDeleteRef.current;
                                     updateTodayData({
                                         ...todayData,
-                                        slots: todayData.slots.filter((_, i) => i !== slotToDeleteRef.current)
+                                        slots: todayData.slots.filter(s => s.time !== slotToDelete.time)
                                     });
                                     setIsDeleteSlotModalOpen(false);
                                 }}
@@ -292,27 +293,33 @@ const DailyLogView = ({
                             </button>
                             <button
                                 onClick={() => {
-                                    const slotToDelete = todayData.slots[slotToDeleteRef.current];
-                                    // Suppression en cascade pour tous les jours
-                                    const updatedHistory = { ...data.history };
-                                    Object.keys(updatedHistory).forEach(date => {
-                                        updatedHistory[date] = {
-                                            ...updatedHistory[date],
-                                            slots: updatedHistory[date].slots.filter(s => 
-                                                !(s.time === slotToDelete.time && 
-                                                  s.dateCreated === slotToDelete.dateCreated)
-                                            )
+                                    const slotToDelete = slotToDeleteRef.current;
+
+                                    setData(prev => {
+                                        // 1. Suppression dans l'historique (jours non validés)
+                                        const updatedHistory = { ...prev.history };
+                                        Object.keys(updatedHistory).forEach(date => {
+                                            if (!updatedHistory[date].validated) {
+                                                updatedHistory[date] = {
+                                                    ...updatedHistory[date],
+                                                    slots: updatedHistory[date].slots.filter(s => s.time !== slotToDelete.time)
+                                                };
+                                            }
+                                        });
+
+                                        // 2. Suppression dans les réglages par défaut
+                                        const updatedSettings = {
+                                            ...prev.settings,
+                                            defaultSlots: prev.settings.defaultSlots.filter(s => s.time !== slotToDelete.time)
+                                        };
+
+                                        return {
+                                            ...prev,
+                                            history: updatedHistory,
+                                            settings: updatedSettings
                                         };
                                     });
-                                    setData(prev => ({ 
-                                        ...prev, 
-                                        history: updatedHistory 
-                                    }));
-                                     // Mise à jour du jour actuel
-                                    updateTodayData({
-                                        ...todayData,
-                                        slots: todayData.slots.filter((_, i) => i !== slotToDeleteRef.current)
-                                    });
+
                                     setIsDeleteSlotModalOpen(false);
                                 }}
                                 className="w-full py-3 border border-ishimura-red/30 text-ishimura-red text-sm font-bold tracking-widest hover:bg-ishimura-red/10 transition-all"
@@ -320,8 +327,8 @@ const DailyLogView = ({
                                 TOUS_LES_JOURS_NON_VALIDÉS
                             </button>
                         </div>
-                        
-                        <button 
+
+                        <button
                             onClick={() => setIsDeleteSlotModalOpen(false)}
                             className="w-full py-2 border border-current/40 text-[10px] font-bold"
                         >

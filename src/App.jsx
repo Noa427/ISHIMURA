@@ -293,14 +293,56 @@ const App = () => {
             time,
             days,
             recurrence,
+            date: dateKey, // Reference date for recurrence
             objectives: [],
             parameterStatuses: {},
             mood: 'neutral',
             importance: 'STANDARD'
         };
 
-        const newSlots = [...todayData.slots, newSlot].sort((a, b) => a.time.localeCompare(b.time));
-        updateTodayData({ ...todayData, slots: newSlots });
+        setData(prev => {
+            const updatedSettings = { ...prev.settings };
+
+            // 1. Add to defaultSlots if it has recurrence
+            if (recurrence && recurrence !== 'NONE') {
+                const alreadyInDefault = updatedSettings.defaultSlots.some(s => s.time === time);
+                if (!alreadyInDefault) {
+                    updatedSettings.defaultSlots = [...updatedSettings.defaultSlots, {
+                        time, days, recurrence, date: dateKey
+                    }].sort((a, b) => a.time.localeCompare(b.time));
+                }
+            }
+
+            // 2. Propagate to existing history
+            const updatedHistory = { ...prev.history };
+            Object.keys(updatedHistory).forEach(date => {
+                // Only propagate to current or future dates
+                if (new Date(date) >= new Date(dateKey)) {
+                    const slotHour = parseInt(time.split(':')[0]);
+                    if (isHabitActive(newSlot, date, slotHour)) {
+                        const dayData = updatedHistory[date];
+                        if (!dayData.slots.some(s => s.time === time)) {
+                            const daySlots = injectHabits(date, [...dayData.slots, newSlot]).sort((a, b) => a.time.localeCompare(b.time));
+                            updatedHistory[date] = { ...dayData, slots: daySlots };
+                        }
+                    }
+                }
+            });
+
+            // 3. Update current day specifically (already handled by history loop, but let's be safe)
+            const currentDayData = updatedHistory[dateKey] || todayData;
+            if (!currentDayData.slots.some(s => s.time === time)) {
+                const currentDaySlots = injectHabits(dateKey, [...currentDayData.slots, newSlot]).sort((a, b) => a.time.localeCompare(b.time));
+                updatedHistory[dateKey] = { ...currentDayData, slots: currentDaySlots };
+            }
+
+            return {
+                ...prev,
+                settings: updatedSettings,
+                history: updatedHistory
+            };
+        });
+
         setIsModalOpen(false);
     };
 
@@ -884,7 +926,7 @@ const App = () => {
                     addingParamToSlot={addingParamToSlot} setAddingParamToSlot={setAddingParamToSlot} paramInputText={paramInputText} setParamInputText={setParamInputText}
                     addParameter={addParameter} STATUSES={STATUSES} data={data} currentWeek={getWeekNumber(currentDate)} totalInstability={totalInstability}
                     updateSlotImportance={updateSlotImportance} stasisFocus={stasisFocus} setStasisFocus={setStasisFocus} isStasisActive={isStasisActive}
-                    projects={data.projects}
+                    projects={data.projects} setData={setData}
                 />
             );
             case 'projets': return <ProjectsView data={data} showArchived={showArchived} setShowArchived={setShowArchived} handleAddProject={handleAddProject} setEditingProject={setEditingProject} archiveProject={archiveProject} icons={icons} palette={palette} importances={importances} setTrackingProject={setTrackingProject} setActivePage={setActivePage} />;
