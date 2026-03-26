@@ -540,19 +540,30 @@ const App = () => {
     };
 
     const validateDay = (date) => {
+        console.log(`[VALIDATE_DAY] Validating day ${date}`);
         const dayData = data.history[date];
-        if (!dayData) return;
+        if (!dayData) {
+            console.log('-> No data for this date');
+            return;
+        }
 
         const allStatuses = [];
         dayData.slots.forEach(s => {
-            s.objectives.forEach(o => allStatuses.push(o.status));
+            console.log(`Checking slot ${s.time}`);
+            
+            // Check objectives
+            s.objectives.forEach(o => {
+                console.log(`Objective ${o.text}: ${o.status}`);
+                allStatuses.push(o.status);
+            });
+
+            // Check parameters
             (data.settings.globalParameters || []).forEach(p => {
-                const d = new Date(date);
-                if (p.days.includes(d.getDay())) {
-                    const slotHour = parseInt(s.time.split(':')[0]);
-                    if (p.hours.length === 0 || p.hours.includes(slotHour)) {
-                        allStatuses.push(s.parameterStatuses?.[p.id] || 'TODO');
-                    }
+                const slotHour = parseInt(s.time.split(':')[0]);
+                if (isHabitActive(p, date, slotHour)) {
+                    const status = s.parameterStatuses?.[p.id] || 'TODO';
+                    console.log(`Parameter ${p.text}: ${status}`);
+                    allStatuses.push(status);
                 }
             });
         });

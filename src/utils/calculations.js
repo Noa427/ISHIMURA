@@ -17,20 +17,45 @@ export const getDayName = (dateStr) => {
 };
 
 export const isHabitActive = (habit, date, hour) => {
-    if (!habit.hours || habit.hours.length === 0) return false;
-    if (!habit.hours.includes(hour)) return false;
-
-    if (!habit.days || habit.days.length === 0) return false;
-    const dayName = getDayName(date);
-    if (!habit.days.includes(dayName)) return false;
-
-    // Recurrence check (simplified for now as requested)
-    if (habit.recurrence === 'week') {
-        // Could add week number check here if needed
-    } else if (habit.recurrence === 'month') {
-        // Could add month check here if needed
+    console.log(`[HABIT_CHECK] Checking habit ${habit.text} for ${date} at ${hour}h`);
+    console.log('Habit days:', habit.days);
+    console.log('Habit hours:', habit.hours);
+    
+    // Check hours
+    if (habit.hours && habit.hours.length > 0) {
+        if (!habit.hours.includes(hour)) {
+            console.log(`-> Failed hour check (${hour}h not in ${habit.hours})`);
+            return false;
+        }
     }
 
+    // Check days
+    if (habit.days && habit.days.length > 0) {
+        const dayName = getDayName(date);
+        if (!habit.days.includes(dayName)) {
+            console.log(`-> Failed day check (${dayName} not in ${habit.days})`);
+            return false;
+        }
+    }
+
+    // Check recurrence
+    if (habit.recurrence === 'week') {
+        const weekNumber = getWeekNumber(new Date(date));
+        const habitWeek = getWeekNumber(new Date(habit.date));
+        if (weekNumber !== habitWeek) {
+            console.log(`-> Failed week check (current week ${weekNumber} != habit week ${habitWeek})`);
+            return false;
+        }
+    } else if (habit.recurrence === 'month') {
+        const currentMonth = new Date(date).getMonth();
+        const habitMonth = new Date(habit.date).getMonth();
+        if (currentMonth !== habitMonth) {
+            console.log(`-> Failed month check (current month ${currentMonth} != habit month ${habitMonth})`);
+            return false;
+        }
+    }
+
+    console.log('-> Habit is active');
     return true;
 };
 
