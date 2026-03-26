@@ -108,13 +108,9 @@ const DailyLogView = ({
                                         <Activity size={12} /> PARAMÈTRES_VITAUX
                                     </div>
                                     <div className="grid grid-cols-1 gap-3">
-                                        {Object.keys(slot.parameterStatuses || {}).map(paramId => {
-                                            const param = (data.settings.globalParameters || []).find(p => p.id.toString() === paramId.toString());
-                                            if (!param) return null;
-
-                                            const paramStatus = slot.parameterStatuses[paramId] || 'TODO';
-                                            const statusInfo = STATUSES.find(s => s.id === paramStatus) || STATUSES[0];
-                                            const isFocused = stasisFocus?.type === 'param' && stasisFocus?.id === param.id;
+// L'affichage des paramètres se base uniquement sur parameterStatuses
+// sans vérifier si l'habitude est active avec isHabitActive
+// Cela explique pourquoi elles apparaissent partout
                                             return (
                                                 <div
                                                     key={param.id}
