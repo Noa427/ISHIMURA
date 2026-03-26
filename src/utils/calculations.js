@@ -16,6 +16,34 @@ export const getDayName = (dateStr) => {
     return days[d.getDay()];
 };
 
+export const isSlotActive = (slot, date) => {
+    const dayName = getDayName(date);
+    
+    // Check days
+    if (slot.days && slot.days.length > 0) {
+        if (!slot.days.includes(dayName)) {
+            return false;
+        }
+    }
+
+    // Check recurrence
+    if (slot.recurrence === 'WEEK') {
+        const currentWeek = getWeekNumber(new Date(date));
+        const slotWeek = getWeekNumber(new Date(slot.date));
+        if (currentWeek !== slotWeek) {
+            return false;
+        }
+    } else if (slot.recurrence === 'MONTH') {
+        const currentDate = new Date(date);
+        const slotDate = new Date(slot.date);
+        if (currentDate.getMonth() !== slotDate.getMonth() || currentDate.getFullYear() !== slotDate.getFullYear()) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 export const isHabitActive = (habit, date, hour) => {
     console.log(`[HABIT_CHECK] Checking habit ${habit.text} for ${date} at ${hour}h`);
     console.log('Habit days:', habit.days);

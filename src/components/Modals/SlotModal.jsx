@@ -3,7 +3,7 @@ import { CheckCircle2, X } from 'lucide-react';
 
 const SlotModal = ({ isOpen, onClose, onConfirm, activeSkin }) => {
     const [time, setTime] = useState("08:00");
-    const [selectedDays, setSelectedDays] = useState([]);
+    const [selectedDays, setSelectedDays] = useState(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']);
     const [recurrence, setRecurrence] = useState('ALWAYS');
 
     if (!isOpen) return null;

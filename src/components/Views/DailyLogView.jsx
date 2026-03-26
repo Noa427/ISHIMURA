@@ -60,7 +60,7 @@ const DailyLogView = ({
             </div>
 
             <div className="space-y-8">
-                {todayData.slots.map((slot, sIdx) => {
+                {todayData.slots.filter(slot => isSlotActive(slot, dateKey)).map((slot, sIdx) => {
                     const importance = IMPORTANCES.find(i => i.id === (slot.importance || 'STANDARD')) || IMPORTANCES[0];
                     return (
                         <div key={slot.time} className={`industrial-border p-6 border-l-4 ${importance.color} relative`}>
