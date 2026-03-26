@@ -16,8 +16,11 @@ const DashboardView = ({
     );
     const uncompletedParamsList = todayData.slots.flatMap(s => {
         const habits = data.settings.globalParameters || [];
-// DashboardView utilise correctement isHabitActive pour filtrer
-// C'est le seul composant qui le fait correctement
+        return habits.filter(p => {
+            const status = s.parameterStatuses?.[p.id] || 'TODO';
+            const slotHour = typeof s.time === 'number' ? s.time : parseInt(s.time.split(':')[0]);
+            return isHabitActive(p, dateKey, slotHour) && (status === 'TODO' || status === 'PROCESS');
+        }).map(p => ({ ...p, time: s.time }));
     });
 
     return (

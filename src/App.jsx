@@ -15,6 +15,7 @@ import PreferencesView from './components/Views/PreferencesView';
 import ProjectEditor from './components/Views/ProjectEditor';
 import ProjectValidator from './components/ProjectValidator';
 import Modal from './components/Modals/Modal';
+import SlotModal from './components/Modals/SlotModal';
 import ConfirmModal from './components/Modals/ConfirmModal';
 import AlertModal from './components/Modals/AlertModal';
 import PactReviewModal from './components/Modals/PactReviewModal';
@@ -73,7 +74,12 @@ const App = () => {
                 nodes: 0,
                 activeSkin: 'amber',
                 stasisStreak: 0,
-                defaultSlots: DEFAULT_SLOTS,
+                defaultSlots: [
+                    { time: "09:00", days: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'], recurrence: 'ALWAYS' },
+                    { time: "12:00", days: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'], recurrence: 'ALWAYS' },
+                    { time: "17:00", days: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'], recurrence: 'ALWAYS' },
+                    { time: "22:00", days: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'], recurrence: 'ALWAYS' }
+                ],
                 defaultObjectives: [],
                 globalParameters: [
                     { id: 1, text: "SANTÉ_PHYSIQUE", scope: 'ALWAYS', hours: [], days: [1, 2, 3, 4, 5, 6, 0], recurrence: 'ALWAYS' },
@@ -213,9 +219,20 @@ const App = () => {
     const injectHabits = useCallback((date, slots) => {
         const habits = data.settings.globalParameters || [];
 
-        console.log(`[INJECT_V7] Traitement du ${date}`);
+        console.log(`[INJECT_V10] Traitement du ${date}`);
 
-        return slots.map(slot => {
+        // 1. Filter slots based on their own conditions
+        const activeSlots = slots.filter(slot => {
+            const slotHour = typeof slot.time === 'number' ? slot.time : parseInt(slot.time.split(':')[0]);
+            // If slot has conditions, check them. If not (legacy), keep it.
+            if (slot.days || slot.recurrence) {
+                return isHabitActive(slot, date, slotHour);
+            }
+            return true;
+        });
+
+        // 2. Inject habits into active slots
+        return activeSlots.map(slot => {
             const slotHour = typeof slot.time === 'number' ? slot.time : parseInt(slot.time.split(':')[0]);
             const newParams = { ...(slot.parameterStatuses || {}) };
 
@@ -233,8 +250,10 @@ const App = () => {
     }, [data.settings.globalParameters]);
 
     const todayData = data.history[dateKey] || {
-        slots: injectHabits(dateKey, data.settings.defaultSlots.map(time => ({
-            time,
+        slots: injectHabits(dateKey, data.settings.defaultSlots.map(s => ({
+            time: typeof s === 'string' ? s : s.time,
+            days: s.days,
+            recurrence: s.recurrence,
             objectives: [],
             parameterStatuses: {},
             mood: 'neutral'
@@ -261,14 +280,28 @@ const App = () => {
     };
 
     const addSlot = () => setIsModalOpen(true);
-    const handleConfirmSlot = (time) => {
+    const handleConfirmSlot = (slotData) => {
+        const { time, days, recurrence } = slotData;
+        if (!time) return;
+
         if (todayData.slots.some(s => s.time === time)) {
             setAlertConfig({ isOpen: true, title: "ERREUR_DE_SYNCHRONISATION", message: `LE_CRÉNEAU_${time}_EXISTE_DÉJÀ_DANS_LE_LOG_ACTUEL.` });
             return;
         }
-        const newSlots = [...todayData.slots, { time, objectives: [], parameterStatuses: {}, mood: 'neutral', importance: 'STANDARD' }].sort((a, b) => a.time.localeCompare(b.time));
+
+        const newSlot = {
+            time,
+            days,
+            recurrence,
+            objectives: [],
+            parameterStatuses: {},
+            mood: 'neutral',
+            importance: 'STANDARD'
+        };
+
+        const newSlots = [...todayData.slots, newSlot].sort((a, b) => a.time.localeCompare(b.time));
         updateTodayData({ ...todayData, slots: newSlots });
-        setModalConfig(prev => ({ ...prev, isOpen: false }));
+        setIsModalOpen(false);
     };
 
     const addObjective = (slotIdx, text, importance = 'STANDARD', type = 'manual') => {
@@ -784,6 +817,27 @@ const App = () => {
     }, [injectFakeData]);
 
     useEffect(() => {
+        const hasMigratedV10 = localStorage.getItem('ishimura_data_migrated_v10');
+        if (!hasMigratedV10 && data.settings.defaultSlots) {
+            console.log("--- MIGRATION_V10_DÉMARRÉE : CRÉNEAUX_CONDITIONNELS ---");
+            setData(prev => {
+                const newDefaultSlots = prev.settings.defaultSlots.map(s => {
+                    if (typeof s === 'string') {
+                        return { time: s, days: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'], recurrence: 'ALWAYS' };
+                    }
+                    return s;
+                });
+                return {
+                    ...prev,
+                    settings: { ...prev.settings, defaultSlots: newDefaultSlots }
+                };
+            });
+            localStorage.setItem('ishimura_data_migrated_v10', 'true');
+            console.log("--- MIGRATION_V10_TERMINÉE ---");
+        }
+    }, [data.settings.defaultSlots]);
+
+    useEffect(() => {
         const hasPurged = localStorage.getItem('ishimura_history_purged_v7');
         if (!hasPurged && data.history && data.settings.globalParameters) {
             console.log("--- PURGE_ET_RESYNC_V7_DÉMARRÉE ---");
@@ -911,7 +965,7 @@ const App = () => {
                     activeSkin={data.settings.activeSkin}
                 />
             )}
-            <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onConfirm={handleConfirmSlot} title="ENTRÉE_REQUISE : CRÉNEAU_HORAIRE" defaultValue="08:00" activeSkin={data.settings.activeSkin} />
+            <SlotModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onConfirm={handleConfirmSlot} activeSkin={data.settings.activeSkin} />
             <ConfirmModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={confirmDeleteProject} title="ALERTE_DE_TERMINATION" message="ÊTES-VOUS_SÛR_DE_VOULOIR_SUPPRIMER_CE_PROJET ? CETTE_ACTION_EST_IRRÉVERSIBLE." activeSkin={data.settings.activeSkin} />
             <AlertModal isOpen={alertConfig.isOpen} onClose={() => setAlertConfig({ ...alertConfig, isOpen: false })} title={alertConfig.title} message={alertConfig.message} activeSkin={data.settings.activeSkin} />
             <PactReviewModal isOpen={isPactReviewOpen} onClose={() => setIsPactReviewOpen(false)} onSubmit={handleSubmitPactReview} activeSkin={data.settings.activeSkin} />
