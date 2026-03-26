@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-    Plus, Trash2, Activity,
+    Plus, Trash2, Activity, Layers, CheckCircle2,
     Target, Frown, Meh, Smile, Shield, ChevronLeft, ChevronRight, MessageSquare, Lock
 } from 'lucide-react';
 import { isHabitActive } from '../../utils/calculations';
@@ -292,118 +292,161 @@ const DailyLogView = ({
             }
             {/* Parameter Modal */}
             {
-                addingParamToSlot !== null && (
-                    <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-                        <div className="bg-ishimura-gray/10 border border-current p-8 max-w-2xl w-full space-y-6">
-                            <h2 className="text-xl font-bold tracking-widest uppercase">CONFIGURER_PARAMÈTRE_VITAL</h2>
+                addingParamToSlot !== null && (() => {
+                    const activeSkin = data?.settings?.activeSkin || 'cyan';
+                    const skinColor = activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber';
+                    const skinBorder = activeSkin === 'cyan' ? 'border-ishimura-cyan' : 'border-ishimura-amber';
+                    const skinBg = activeSkin === 'cyan' ? 'bg-ishimura-cyan' : 'bg-ishimura-amber';
+                    const skinGlow = activeSkin === 'cyan' ? 'glow-cyan' : 'glow-amber';
+                    const skinShadow = activeSkin === 'cyan' ? 'shadow-neon-cyan' : 'shadow-neon-amber';
+                    const skinAccent = activeSkin === 'cyan' ? 'text-ishimura-cyan/60' : 'text-ishimura-amber/60';
+                    const skinBgMuted = activeSkin === 'cyan' ? 'bg-ishimura-cyan/10' : 'bg-ishimura-amber/10';
+                    const skinBgHover = activeSkin === 'cyan' ? 'bg-ishimura-cyan/20' : 'bg-ishimura-amber/20';
+                    const skinBorderMuted = activeSkin === 'cyan' ? 'border-ishimura-cyan/20' : 'border-ishimura-amber/20';
+                    const skinBorderInput = activeSkin === 'cyan' ? 'border-ishimura-cyan/30' : 'border-ishimura-amber/30';
+                    const skinBgInputHover = activeSkin === 'cyan' ? 'hover:bg-ishimura-cyan/5' : 'hover:bg-ishimura-amber/5';
 
-                            <div className="space-y-2">
-                                <label className="text-[10px] font-bold opacity-40 uppercase">DÉSIGNATION</label>
-                                <input
-                                    autoFocus
-                                    type="text"
-                                    value={paramInputText}
-                                    onChange={(e) => setParamInputText(e.target.value)}
-                                    placeholder="NOM_DU_PARAMÈTRE..."
-                                    className="w-full border border-current/30 p-3 text-xs focus:outline-none focus:border-current"
-                                    style={{ backgroundColor: 'var(--theme-bg-input)' }}
-                                />
-                            </div>
+                    return (
+                        <div className="fixed inset-0 z-[2000] flex items-center justify-center backdrop-blur-xl p-4 animate-in fade-in duration-500" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
+                            <div className={`industrial-border ${skinBorderMuted} p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto space-y-6 relative shadow-[0_0_50px_rgba(0,255,255,0.1)] custom-scrollbar`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
+                                {/* Background decoration */}
+                                <div className={`absolute top-0 right-0 w-48 h-48 ${activeSkin === 'cyan' ? 'bg-ishimura-cyan/5' : 'bg-ishimura-amber/5'} rounded-full blur-3xl -mr-24 -mt-24 pointer-events-none`}></div>
 
-                            <div className="grid grid-cols-2 gap-8">
-                                <div className="space-y-4">
-                                    <label className="text-[10px] font-bold opacity-40 uppercase">JOURS_D'ACTIVATION</label>
-                                    <div className="grid grid-cols-2 gap-2">
-                                        {['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].map((day) => {
-                                            return (
-                                                <button
-                                                    key={day}
-                                                    onClick={() => {
-                                                        const currentDays = paramDays || [];
-                                                        const newDays = currentDays.includes(day)
-                                                            ? currentDays.filter(d => d !== day)
-                                                            : [...currentDays, day];
-                                                        setParamDays(newDays);
-                                                    }}
-                                                    className={`text-[8px] font-bold py-2 border transition-all ${(paramDays || []).includes(day) ? 'border-current bg-current/10' : 'border-current/10 opacity-40'}`}
-                                                >
-                                                    {day.toUpperCase()}
-                                                </button>
-                                            );
-                                        })}
-                                        <button
-                                            onClick={() => setParamDays(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'])}
-                                            className="col-span-2 text-[8px] font-bold py-2 border border-current/30 hover:bg-current/10"
-                                        >
-                                            TOUTE_LA_SEMAINE
-                                        </button>
+                                <div className={`flex items-center gap-3 border-b ${skinBorderMuted} pb-4`}>
+                                    <div className={`p-2 border ${skinBorder} ${skinBgMuted} ${skinShadow}`}>
+                                        <Activity size={18} className={skinColor} />
+                                    </div>
+                                    <div>
+                                        <h2 className={`text-lg font-bold tracking-[0.3em] ${skinColor} uppercase ${skinGlow}`}>CONFIGURER_PARAMÈTRE</h2>
+                                        <div className="text-[7px] opacity-40 tracking-[0.1em] mt-0.5 uppercase">INITIALISATION_PROTOCOLE</div>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <label className={`text-[9px] font-bold tracking-widest ${skinAccent} uppercase flex items-center gap-2`}>
+                                        <Target size={10} /> DÉSIGNATION
+                                    </label>
+                                    <input
+                                        autoFocus
+                                        type="text"
+                                        value={paramInputText}
+                                        onChange={(e) => setParamInputText(e.target.value)}
+                                        placeholder="NOM_DU_PARAMÈTRE..."
+                                        className={`w-full border-b ${skinBorderInput} p-3 text-xl font-bold ${skinColor} focus:outline-none focus:${skinBorder} focus:${skinBgInputHover} transition-all placeholder:opacity-10 uppercase`}
+                                        style={{ backgroundColor: 'var(--theme-bg-input)' }}
+                                    />
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                    <div className="space-y-4">
+                                        <label className={`text-[9px] font-bold tracking-widest ${skinAccent} uppercase flex items-center gap-2`}>
+                                            <Shield size={10} /> JOURS
+                                        </label>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            {['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].map((day) => {
+                                                const isActive = (paramDays || []).includes(day);
+                                                return (
+                                                    <button
+                                                        key={day}
+                                                        onClick={() => {
+                                                            const currentDays = paramDays || [];
+                                                            const newDays = currentDays.includes(day)
+                                                                ? currentDays.filter(d => d !== day)
+                                                                : [...currentDays, day];
+                                                            setParamDays(newDays);
+                                                        }}
+                                                        className={`text-[9px] font-bold py-2 border transition-all duration-300 ${isActive ? `${skinBorder} ${skinBgHover} ${skinColor} ${skinShadow}` : 'border-current/10 opacity-30 hover:opacity-100 hover:border-current/30'}`}
+                                                    >
+                                                        {day.toUpperCase()}
+                                                    </button>
+                                                );
+                                            })}
+                                            <button
+                                                onClick={() => setParamDays(['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'])}
+                                                className={`col-span-2 text-[9px] font-bold py-2 border transition-all ${paramDays?.length === 7 ? `${skinBorder} ${skinBgHover} ${skinColor} ${skinShadow}` : 'border-current/20 opacity-40 hover:opacity-100 hover:bg-current/5'}`}
+                                            >
+                                                TOUTE_LA_SEMAINE
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-4">
+                                        <label className={`text-[9px] font-bold tracking-widest ${skinAccent} uppercase flex items-center gap-2`}>
+                                            <Layers size={10} /> HEURES
+                                        </label>
+                                        <div className="grid grid-cols-2 gap-2 max-h-[160px] overflow-y-auto pr-1 custom-scrollbar">
+                                            {todayData.slots.map(slot => {
+                                                const h = parseInt(slot.time.split(':')[0]);
+                                                const isActive = (paramHours || []).includes(h);
+                                                return (
+                                                    <button
+                                                        key={slot.time}
+                                                        onClick={() => {
+                                                            const currentHours = paramHours || [];
+                                                            const newHours = currentHours.includes(h)
+                                                                ? currentHours.filter(hour => hour !== h)
+                                                                : [...currentHours, h];
+                                                            setParamHours(newHours);
+                                                        }}
+                                                        className={`text-[9px] font-bold py-2 border transition-all duration-300 ${isActive ? `${skinBorder} ${skinBgHover} ${skinColor} ${skinShadow}` : 'border-current/10 opacity-30 hover:opacity-100 hover:border-current/30'}`}
+                                                    >
+                                                        {slot.time}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
                                     </div>
                                 </div>
 
                                 <div className="space-y-4">
-                                    <label className="text-[10px] font-bold opacity-40 uppercase">HEURES_D'ACTIVATION</label>
-                                    <div className="grid grid-cols-4 gap-1 max-h-[150px] overflow-y-auto pr-2 custom-scrollbar">
-                                        {todayData.slots.map(slot => {
-                                            const h = parseInt(slot.time.split(':')[0]);
-                                            return (
-                                                <button
-                                                    key={slot.time}
-                                                    onClick={() => {
-                                                        const currentHours = paramHours || [];
-                                                        const newHours = currentHours.includes(h)
-                                                            ? currentHours.filter(hour => hour !== h)
-                                                            : [...currentHours, h];
-                                                        setParamHours(newHours);
-                                                    }}
-                                                    className={`text-[8px] font-bold py-2 border transition-all ${(paramHours || []).includes(h) ? 'border-current bg-current/10' : 'border-current/10 opacity-40'}`}
-                                                >
-                                                    {slot.time}
-                                                </button>
-                                            );
-                                        })}
+                                    <label className={`text-[9px] font-bold tracking-widest ${skinAccent} uppercase flex items-center gap-2`}>
+                                        <Activity size={10} /> RÉCURRENCE
+                                    </label>
+                                    <div className="grid grid-cols-3 gap-3">
+                                        {[
+                                            { id: 'WEEK', label: 'SEMAINE' },
+                                            { id: 'MONTH', label: 'MOIS' },
+                                            { id: 'ALWAYS', label: 'TOUJOURS' }
+                                        ].map(rec => (
+                                            <button
+                                                key={rec.id}
+                                                onClick={() => setParamRecurrence(rec.id)}
+                                                className={`p-3 text-[9px] font-bold border transition-all duration-300 ${paramRecurrence === rec.id ? `${skinBorder} ${skinBgHover} ${skinColor} ${skinShadow}` : 'border-current/10 opacity-30 hover:opacity-100 hover:border-current/30'}`}
+                                            >
+                                                {rec.label}
+                                            </button>
+                                        ))}
                                     </div>
-                                    <div className="text-[8px] opacity-30 italic">VIDE = TOUS_LES_CRÉNEAUX</div>
                                 </div>
-                            </div>
 
-                            <div className="space-y-2">
-                                <label className="text-[10px] font-bold opacity-40 uppercase">RÉCURRENCE</label>
-                                <div className="flex gap-2">
-                                    {[
-                                        { id: 'WEEK', label: 'CETTE_SEMAINE' },
-                                        { id: 'MONTH', label: 'CE_MOIS' },
-                                        { id: 'ALWAYS', label: 'TOUJOURS' }
-                                    ].map(rec => (
-                                        <button
-                                            key={rec.id}
-                                            onClick={() => setParamRecurrence(rec.id)}
-                                            className={`flex-1 text-[8px] font-bold py-2 border transition-all ${(paramRecurrence || 'ALWAYS') === rec.id ? 'border-current bg-current/10' : 'border-current/10 opacity-40'}`}
-                                        >
-                                            {rec.label}
-                                        </button>
-                                    ))}
+                                <div className={`flex justify-between items-center pt-6 border-t ${skinBorderMuted}`}>
+                                    <button
+                                        onClick={() => setAddingParamToSlot(null)}
+                                        className="px-6 py-3 border border-ishimura-red/30 text-ishimura-red/60 hover:text-ishimura-red hover:bg-ishimura-red/10 text-[9px] font-bold tracking-[0.2em] transition-all uppercase"
+                                    >
+                                        ANNULER
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            addParameter(addingParamToSlot, paramInputText, 'ALWAYS', paramHours, paramDays, paramRecurrence);
+                                            setAddingParamToSlot(null);
+                                            setParamInputText('');
+                                            setParamHours([]);
+                                            setParamDays([]);
+                                            setParamRecurrence('ALWAYS');
+                                        }}
+                                        className={`px-8 py-3 ${skinBg} text-black font-bold text-[9px] tracking-[0.2em] hover:opacity-80 transition-all ${skinShadow} uppercase flex items-center gap-2`}
+                                    >
+                                        <CheckCircle2 size={14} /> ENREGISTRER
+                                    </button>
                                 </div>
-                            </div>
 
-                            <div className="flex gap-4 pt-4">
-                                <button onClick={() => setAddingParamToSlot(null)} className="flex-1 py-3 border border-current/30 text-[10px] font-bold hover:bg-current/5">ANNULER</button>
-                                <button
-                                    onClick={() => {
-                                        console.log(`[PARAM_CREATE] Recurrence: ${paramRecurrence}`);
-                                        addParameter(addingParamToSlot, paramInputText, 'ALWAYS', paramHours, paramDays, paramRecurrence);
-                                        setParamHours([]);
-                                        setParamDays([]);
-                                        setParamRecurrence('ALWAYS');
-                                    }}
-                                    className="flex-1 py-3 bg-ishimura-amber text-black text-[10px] font-bold hover:opacity-80"
-                                    style={{ backgroundColor: data.settings.activeSkin === 'cyan' ? 'var(--ishimura-cyan)' : 'var(--ishimura-amber)' }}
-                                >
-                                    ENREGISTRER_PARAMÈTRE
-                                </button>
+                                {/* Scanline effect */}
+                                <div className="absolute inset-0 pointer-events-none opacity-[0.02] scanline-move"></div>
                             </div>
                         </div>
-                    </div>
-                )
+                    );
+                })()
             }
         </div>
     );
