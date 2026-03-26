@@ -108,16 +108,20 @@ const DailyLogView = ({
                                         <Activity size={12} /> PARAMÈTRES_VITAUX
                                     </div>
                                     <div className="grid grid-cols-1 gap-3">
-// L'affichage des paramètres se base uniquement sur parameterStatuses
-// sans vérifier si l'habitude est active avec isHabitActive
-// Cela explique pourquoi elles apparaissent partout
+                                        {(data.settings.globalParameters || []).map(param => {
+                                            const paramStatus = slot.parameterStatuses?.[param.id] || 'TODO';
+                                            const statusInfo = STATUSES.find(s => s.id === paramStatus) || STATUSES[0];
+                                            const isFocused = stasisFocus?.type === 'param' && stasisFocus?.id === param.id;
+                                            
+                                            const slotHour = parseInt(slot.time.split(':')[0]);
+                                            if (!isHabitActive(param, dateKey, slotHour)) return null;
+                                            
                                             return (
                                                 <div
                                                     key={param.id}
                                                     onClick={() => isStasisActive && setStasisFocus({ type: 'param', id: param.id })}
                                                     className={`flex flex-col p-3 border-2 ${statusInfo.border} transition-all group relative overflow-hidden ${isFocused ? 'stasis-focus' : ''}`}
-                                                    style={{ backgroundColor: 'var(--theme-bg-card)' }}
-                                                >
+                                                    style={{ backgroundColor: 'var(--theme-bg-card)' }}>
                                                     <div className="flex items-center justify-between mb-3">
                                                         <div className="flex items-center gap-4">
                                                             <div className={`w-3 h-3 ${statusInfo.glow.split(' ')[1] || 'bg-ishimura-gray'}`}></div>
