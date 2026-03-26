@@ -210,9 +210,27 @@ const App = () => {
     // --- LOGIC FUNCTIONS ---
     const dateKey = formatDate(currentDate);
 
-// injectHabits utilise isHabitActive mais :
-// - Convertit les heures de "09:00" à 9, ce qui est correct
-// - N'est appelée qu'à l'initialisation, pas après chaque modification
+    const injectHabits = useCallback((date, slots) => {
+        const habits = data.settings.globalParameters || [];
+
+        console.log(`[INJECT_V7] Traitement du ${date}`);
+
+        return slots.map(slot => {
+            const slotHour = typeof slot.time === 'number' ? slot.time : parseInt(slot.time.split(':')[0]);
+            const newParams = { ...(slot.parameterStatuses || {}) };
+
+            habits.forEach(habit => {
+                if (isHabitActive(habit, date, slotHour)) {
+                    if (!newParams[habit.id]) {
+                        console.log(`  -> Injection de "${habit.text}" à ${slotHour}h`);
+                        newParams[habit.id] = 'TODO';
+                    }
+                }
+            });
+
+            return { ...slot, parameterStatuses: newParams };
+        });
+    }, [data.settings.globalParameters]);
 
     const todayData = data.history[dateKey] || {
         slots: injectHabits(dateKey, data.settings.defaultSlots.map(time => ({
@@ -678,10 +696,30 @@ const App = () => {
         setData(prev => ({ ...prev, history: { ...prev.history, ...history } }));
     }, []);
 
-// Il y a deux useEffect qui manipulent les habitudes :
-// - Un pour injecter des données de test (peut polluer)
-// - Un pour purger/resynchroniser les habitudes obsolètes
-// Mais aucun useEffect ne réagit aux modifications d'habitudes en temps réel
+    useEffect(() => {
+        const injected = localStorage.getItem('ishimura_test_data_injected_v2');
+        if (!injected) {
+            injectFakeData();
+            localStorage.setItem('ishimura_test_data_injected_v2', 'true');
+        }
+    }, [injectFakeData]);
+
+    useEffect(() => {
+        const hasPurged = localStorage.getItem('ishimura_history_purged_v7');
+        if (!hasPurged && data.history && data.settings.globalParameters) {
+            console.log("--- PURGE_ET_RESYNC_V7_DÉMARRÉE ---");
+            setData(prev => {
+                let updatedHistory = cleanObsoleteHabits(prev.history, prev.settings);
+                // Re-sync all habits
+                prev.settings.globalParameters.forEach(habit => {
+                    updatedHistory = syncHabitToHistory(habit.id, updatedHistory, prev.settings);
+                });
+                return { ...prev, history: updatedHistory };
+            });
+            localStorage.setItem('ishimura_history_purged_v7', 'true');
+            console.log("--- PURGE_ET_RESYNC_V7_TERMINÉE ---");
+        }
+    }, [data.history, data.settings]);
 
     const renderContent = () => {
         switch (activePage) {
