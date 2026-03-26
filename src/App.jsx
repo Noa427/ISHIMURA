@@ -550,7 +550,7 @@ const App = () => {
         const allStatuses = [];
         dayData.slots.forEach(s => {
             console.log(`Checking slot ${s.time}`);
-            
+
             // Check objectives
             s.objectives.forEach(o => {
                 console.log(`Objective ${o.text}: ${o.status}`);
@@ -689,29 +689,96 @@ const App = () => {
     const injectFakeData = useCallback(() => {
         const history = {};
         const now = new Date();
+        const habits = data.settings.globalParameters || [];
+
+        console.log("[INJECT_FAKE_V8] Génération de données factices cohérentes...");
+
         for (let i = 1; i <= 14; i++) {
             const d = new Date();
             d.setDate(now.getDate() - i);
             const key = formatDate(d);
-            const slots = DEFAULT_SLOTS.map(time => ({
-                time,
-                mood: ['happy', 'neutral', 'sad'][Math.floor(Math.random() * 3)],
-                objectives: [
-                    { id: Math.random(), text: "MAINTENANCE_SYSTÈME", status: Math.random() > 0.7 ? 'ÉCHEC' : Math.random() > 0.4 ? 'STABLE' : 'BOF' },
-                    { id: Math.random(), text: "SURVEILLANCE_PONT", status: Math.random() > 0.8 ? 'ÉCHEC' : Math.random() > 0.3 ? 'STABLE' : 'BOF' }
-                ],
-                parameterStatuses: { 1: 'STABLE', 2: Math.random() > 0.5 ? 'STABLE' : 'BOF', 3: 'STABLE' }
-            }));
-            history[key] = { slots, writtenLog: "RAPPORT_DE_TEST_GÉNÉRÉ_AUTOMATIQUEMENT." };
+            const slots = DEFAULT_SLOTS.map(time => {
+                const slotHour = parseInt(time.split(':')[0]);
+                const parameterStatuses = {};
+
+                habits.forEach(h => {
+                    if (isHabitActive(h, key, slotHour)) {
+                        parameterStatuses[h.id] = Math.random() > 0.3 ? 'STABLE' : (Math.random() > 0.5 ? 'BOF' : 'ÉCHEC');
+                    }
+                });
+
+                return {
+                    time,
+                    mood: ['happy', 'neutral', 'sad'][Math.floor(Math.random() * 3)],
+                    objectives: [
+                        { id: Math.random(), text: "MAINTENANCE_SYSTÈME", status: Math.random() > 0.2 ? 'STABLE' : 'ÉCHEC' },
+                        { id: Math.random(), text: "SURVEILLANCE_PONT", status: Math.random() > 0.3 ? 'STABLE' : 'BOF' }
+                    ],
+                    parameterStatuses
+                };
+            });
+            history[key] = { slots, writtenLog: "RAPPORT_DE_TEST_GÉNÉRÉ_AUTOMATIQUEMENT.", validated: true };
         }
-        setData(prev => ({ ...prev, history: { ...prev.history, ...history } }));
-    }, []);
+        return history;
+    }, [data.settings.globalParameters]);
 
     useEffect(() => {
-        const injected = localStorage.getItem('ishimura_test_data_injected_v2');
-        if (!injected) {
-            injectFakeData();
-            localStorage.setItem('ishimura_test_data_injected_v2', 'true');
+        const hasReset = localStorage.getItem('ishimura_data_reset_v9');
+        if (!hasReset) {
+            console.log("--- RÉINITIALISATION_TOTALE_V9_DÉMARRÉE ---");
+
+            const defaultParams = [
+                { id: 1, text: "SANTÉ_PHYSIQUE", scope: 'ALWAYS', hours: [], days: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'], recurrence: 'ALWAYS' },
+                { id: 2, text: "STABILITÉ_MENTALE", scope: 'ALWAYS', hours: [], days: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'], recurrence: 'ALWAYS' },
+                { id: 3, text: "RÉSERVES_O2", scope: 'ALWAYS', hours: [], days: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'], recurrence: 'ALWAYS' }
+            ];
+
+            setData(prev => {
+                const freshSettings = {
+                    ...prev.settings,
+                    globalParameters: defaultParams
+                };
+
+                // Generate fake data using these fresh settings
+                const history = {};
+                const now = new Date();
+                for (let i = 1; i <= 14; i++) {
+                    const d = new Date();
+                    d.setDate(now.getDate() - i);
+                    const key = formatDate(d);
+                    const slots = DEFAULT_SLOTS.map(time => {
+                        const slotHour = parseInt(time.split(':')[0]);
+                        const parameterStatuses = {};
+                        defaultParams.forEach(h => {
+                            if (isHabitActive(h, key, slotHour)) {
+                                parameterStatuses[h.id] = Math.random() > 0.3 ? 'STABLE' : (Math.random() > 0.5 ? 'BOF' : 'ÉCHEC');
+                            }
+                        });
+                        return {
+                            time,
+                            mood: ['happy', 'neutral', 'sad'][Math.floor(Math.random() * 3)],
+                            objectives: [
+                                { id: Math.random(), text: "MAINTENANCE_SYSTÈME", status: Math.random() > 0.2 ? 'STABLE' : 'ÉCHEC' },
+                                { id: Math.random(), text: "SURVEILLANCE_PONT", status: Math.random() > 0.3 ? 'STABLE' : 'BOF' }
+                            ],
+                            parameterStatuses
+                        };
+                    });
+                    history[key] = { slots, writtenLog: "RAPPORT_DE_TEST_GÉNÉRÉ_AUTOMATIQUEMENT.", validated: true };
+                }
+
+                return {
+                    ...prev,
+                    settings: freshSettings,
+                    history: history,
+                    projects: [],
+                    weeklyPact: null,
+                    pactHistory: []
+                };
+            });
+
+            localStorage.setItem('ishimura_data_reset_v9', 'true');
+            console.log("--- RÉINITIALISATION_TOTALE_V9_TERMINÉE ---");
         }
     }, [injectFakeData]);
 

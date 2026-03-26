@@ -3,6 +3,7 @@ import {
     Plus, Trash2, Activity,
     Target, Frown, Meh, Smile, Shield, ChevronLeft, ChevronRight, MessageSquare, Lock
 } from 'lucide-react';
+import { isHabitActive } from '../../utils/calculations';
 
 const DailyLogView = ({
     dateKey, isPastDate, currentDate, setCurrentDate,
@@ -112,10 +113,10 @@ const DailyLogView = ({
                                             const paramStatus = slot.parameterStatuses?.[param.id] || 'TODO';
                                             const statusInfo = STATUSES.find(s => s.id === paramStatus) || STATUSES[0];
                                             const isFocused = stasisFocus?.type === 'param' && stasisFocus?.id === param.id;
-                                            
+
                                             const slotHour = parseInt(slot.time.split(':')[0]);
                                             if (!isHabitActive(param, dateKey, slotHour)) return null;
-                                            
+
                                             return (
                                                 <div
                                                     key={param.id}
