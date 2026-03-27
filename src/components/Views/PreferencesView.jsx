@@ -70,9 +70,6 @@ const PreferencesView = ({ settings, updateSettings }) => {
                                 : 'border-current/10 opacity-40 hover:opacity-80 hover:border-current/30'
                                 }`}
                         >
-                            {settings.selectedTheme === theme.id && (
-                                <div className="absolute top-0 right-0 bg-current text-[var(--theme-bg)] px-3 py-1 text-[8px] font-bold tracking-widest uppercase">ACTIF</div>
-                            )}
 
                             <div className="flex items-center gap-4 mb-4">
                                 <div className={`w-12 h-12 flex items-center justify-center border border-current/20 ${theme.previewColor}`}>
