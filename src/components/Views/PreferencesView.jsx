@@ -71,7 +71,7 @@ const PreferencesView = ({ settings, updateSettings }) => {
                                 }`}
                         >
                             {settings.selectedTheme === theme.id && (
-                                <div className="absolute top-0 right-0 bg-current text-black px-3 py-1 text-[8px] font-bold tracking-widest uppercase">ACTIF</div>
+                                <div className="absolute top-0 right-0 bg-current text-[var(--theme-bg)] px-3 py-1 text-[8px] font-bold tracking-widest uppercase">ACTIF</div>
                             )}
 
                             <div className="flex items-center gap-4 mb-4">

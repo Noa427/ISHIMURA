@@ -116,7 +116,7 @@ const ProjectEditor = ({
                                             key={imp.id}
                                             onClick={() => setFormData({ ...formData, importance: imp.id })}
                                             className={`text-[10px] px-2 py-1 border transition-all ${formData.importance === imp.id
-                                                ? 'bg-current text-black'
+                                                ? 'bg-current text-[var(--theme-bg)]'
                                                 : 'border-current/10 hover:border-current'
                                                 }`}
                                         >
