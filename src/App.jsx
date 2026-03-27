@@ -23,6 +23,7 @@ import FeedbackModal from './components/Modals/FeedbackModal';
 
 // --- HOOKS & UTILS ---
 import { useGameMechanics } from './hooks/useGameMechanics';
+import { useReminders } from './hooks/useReminders';
 import { formatDate, getWeekNumber, isHabitActive } from './utils/calculations';
 
 // --- CONSTANTS ---
@@ -846,6 +847,16 @@ const App = () => {
     const monthlyHealth = calculateRigHealth(data.history);
     const rigTrend = calculateRigTrend(data.history);
     const totalInstability = Math.max(0, Math.min(100, markerInfluence + glitchIntensity));
+
+    useReminders({
+        data,
+        todayData,
+        stasisTimer,
+        isStasisActive,
+        coreScore,
+        totalInstability,
+        activeSkin: data.settings.activeSkin
+    });
 
     // --- EFFECTS ---
     // Legacy stasis timer logic removed - now handled by PomodoroTimer component
