@@ -1131,16 +1131,16 @@ const App = () => {
 
     return (
         <div className={`flex h-screen bg-[var(--theme-bg)] font-mono overflow-hidden relative ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}>
-            <div className={`grid grid-cols-[auto_1fr] h-full w-full ${glitchIntensity > 0 ? 'marker-instability' : ''}`} style={{ '--shake-intensity': `${glitchIntensity / 10}px` }}>
+            <div className={`flex flex-col lg:grid lg:grid-cols-[auto_1fr] h-full w-full ${glitchIntensity > 0 ? 'marker-instability' : ''}`} style={{ '--shake-intensity': `${glitchIntensity / 10}px` }}>
                 <Sidebar
                     activePage={activePage} setActivePage={setActivePage} nodes={data.settings.nodes}
                     activeSkin={data.settings.activeSkin} totalInstability={totalInstability}
                     todayData={todayData} monthlyHealth={monthlyHealth} stasisTimer={stasisTimer}
                     selectedTheme={data.settings.selectedTheme} rigTrend={rigTrend}
                 />
-                <div className="flex flex-col overflow-hidden relative z-10">
+                <div className="flex flex-col overflow-hidden relative z-10 w-full">
                     <SystemHeader title={activePage} activeSkin={data.settings.activeSkin} todayData={todayData} data={data} />
-                    <main className="flex-1 overflow-y-auto custom-scrollbar">
+                    <main className="flex-1 overflow-y-auto custom-scrollbar pt-16 lg:pt-0">
                         {renderContent()}
                     </main>
                 </div>

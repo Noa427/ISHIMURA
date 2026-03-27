@@ -25,7 +25,7 @@ const FeedbackModal = ({ isOpen, date, onSubmit, activeSkin }) => {
 
     return (
         <div className="fixed inset-0 z-[3000] flex items-center justify-center bg-black/90 backdrop-blur-md p-4 animate-in fade-in duration-500">
-            <div className={`industrial-border p-8 max-w-2xl w-full space-y-6 relative overflow-hidden bg-[var(--theme-bg-card)] ${skinBorder}/30 shadow-[0_0_50px_rgba(0,0,0,0.5)]`}>
+            <div className={`industrial-border p-4 md:p-8 max-w-2xl w-full space-y-6 relative overflow-hidden bg-[var(--theme-bg-card)] ${skinBorder}/30 shadow-[0_0_50px_rgba(0,0,0,0.5)]`}>
 
                 {/* Header */}
                 <div className="flex items-center gap-4 border-b border-current/10 pb-6">

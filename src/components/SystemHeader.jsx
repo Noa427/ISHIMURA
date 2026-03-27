@@ -39,13 +39,13 @@ const SystemHeader = ({ title, activeSkin, todayData, data }) => {
     }, [todayData, data.projects]);
 
     return (
-        <header className={`h-16 border-b border-current/20 flex items-center justify-between px-8 sticky top-0 z-20 ${skinColor}`} style={{ backgroundColor: 'var(--theme-bg-header)' }}>
-            <div className="flex items-center gap-4">
+        <header className={`h-16 border-b border-current/20 flex items-center justify-between px-4 md:px-8 sticky top-0 z-20 ${skinColor}`} style={{ backgroundColor: 'var(--theme-bg-header)' }}>
+            <div className="flex items-center gap-4 pl-12 lg:pl-0">
                 <div className={`w-1 h-6 ${skinBg} ${skinGlow}`}></div>
                 <h2 className={`text-lg font-bold tracking-[0.3em] uppercase ${skinGlow}`}>{title}</h2>
             </div>
 
-            <div className="flex-1 flex justify-center px-8 overflow-hidden">
+            <div className="hidden md:flex flex-1 justify-center px-8 overflow-hidden">
                 <div className="flex gap-4">
                     {notifications.map(n => (
                         <div key={n.id} className="flex items-center gap-2 px-3 py-1 border border-ishimura-red bg-ishimura-red/10 animate-pulse">
@@ -57,7 +57,7 @@ const SystemHeader = ({ title, activeSkin, todayData, data }) => {
             </div>
 
             <div className="flex items-center gap-6 text-[10px] tracking-widest opacity-50">
-                <div className="flex items-center gap-2">
+                <div className="hidden sm:flex items-center gap-2">
                     <span className="w-2 h-2 bg-ishimura-green rounded-full glow-green"></span>
                     <span>LIAISON_COMMUNICATIONS : OK</span>
                 </div>

@@ -31,10 +31,10 @@ const ProjectEditor = ({
     const progress = totalWeightedSteps > 0 ? Math.round((totalWeightedDone / totalWeightedSteps) * 100) : 0;
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center backdrop-blur-md p-4 animate-in fade-in duration-300" style={{ backgroundColor: 'var(--theme-bg-modal)' }}>
-            <div className={`w-full max-w-6xl industrial-border ${skinShadow} ${skinBorder} relative overflow-hidden`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center backdrop-blur-md p-0 sm:p-4 animate-in fade-in duration-300" style={{ backgroundColor: 'var(--theme-bg-modal)' }}>
+            <div className={`w-full h-full sm:h-auto max-w-6xl industrial-border ${skinShadow} ${skinBorder} relative overflow-y-auto lg:overflow-hidden`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
                 {/* Header */}
-                <div className={`flex justify-between items-center p-6 border-b ${skinBorderMuted} ${skinBgHeader}`}>
+                <div className={`flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 md:p-6 border-b ${skinBorderMuted} ${skinBgHeader} gap-4`}>
                     <div className="flex items-center gap-4">
                         <div className={`p-2 border ${skinBorder} ${skinColor} ${skinGlow}`}>
                             <Layers size={20} />
@@ -258,7 +258,7 @@ const ProjectEditor = ({
                     </div>
                 </div>
 
-                <div className={`flex justify-between p-8 border-t ${skinBorderMuted} ${skinBgHeader}`}>
+                <div className={`flex flex-col sm:flex-row justify-between p-4 md:p-8 border-t ${skinBorderMuted} ${skinBgHeader} gap-4`}>
                     <button
                         onClick={() => setEditingProject(null)}
                         className="px-8 py-4 border border-ishimura-red/30 text-ishimura-red/60 hover:text-ishimura-red hover:bg-ishimura-red/10 text-xs font-bold tracking-[0.3em] transition-all uppercase"

@@ -28,8 +28,8 @@ const ArchivesView = ({ data, logView, setLogView, setActivePage, setCurrentDate
     const journalData = getJournalData();
 
     return (
-        <div className="p-8 space-y-8 animate-in fade-in duration-500">
-            <div className="flex justify-between items-center mb-8">
+        <div className="p-4 md:p-8 space-y-8 animate-in fade-in duration-500">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
                 <h3 className="text-xl font-bold tracking-[0.3em] uppercase">ARCHIVES_DE_MISSION</h3>
                 <div className="flex border border-ishimura-cyan/30 overflow-hidden">
                     {['jours', 'semaines', 'mois'].map(v => (
@@ -63,7 +63,7 @@ const ArchivesView = ({ data, logView, setLogView, setActivePage, setCurrentDate
                         const statusText = isPerfect ? 'text-ishimura-green' : hasFailures ? 'text-ishimura-red' : 'text-ishimura-amber';
 
                         return (
-                            <div key={date} onClick={() => { setCurrentDate(new Date(date + 'T12:00:00')); setActivePage('journee'); }} className="industrial-border p-6 flex items-center justify-between cursor-pointer hover:bg-current/5 transition-all group">
+                            <div key={date} onClick={() => { setCurrentDate(new Date(date + 'T12:00:00')); setActivePage('journee'); }} className="industrial-border p-4 md:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between cursor-pointer hover:bg-current/5 transition-all group gap-4">
                                 <div className="flex items-center gap-6">
                                     <div className={`w-1 h-8 ${statusColor}`}></div>
                                     <div className="text-lg font-bold tracking-widest">{date}</div>

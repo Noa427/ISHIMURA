@@ -21,7 +21,7 @@ const PactReviewModal = ({ isOpen, onClose, onSubmit, activeSkin }) => {
                 {/* Header glitch overlay */}
                 <div className="absolute inset-x-0 top-0 h-[2px] bg-ishimura-red animate-pulse" />
 
-                <div className="p-8">
+                <div className="p-4 md:p-8">
                     {/* Title */}
                     <div className="flex items-center justify-between mb-6">
                         <div className="flex items-center gap-3">
@@ -64,7 +64,7 @@ const PactReviewModal = ({ isOpen, onClose, onSubmit, activeSkin }) => {
                     </div>
 
                     {/* Actions */}
-                    <div className="flex gap-3">
+                    <div className="flex flex-col sm:flex-row gap-3">
                         <button
                             onClick={onClose}
                             className="flex-1 border border-current/20 text-[10px] font-bold tracking-widest py-3 opacity-40 hover:opacity-70 transition-all"
@@ -74,7 +74,7 @@ const PactReviewModal = ({ isOpen, onClose, onSubmit, activeSkin }) => {
                         <button
                             onClick={handleSubmit}
                             disabled={!reviewText.trim()}
-                            className={`flex-2 border border-ishimura-red/50 bg-ishimura-red/10 text-ishimura-red text-[10px] font-bold tracking-widest py-3 px-6 transition-all flex items-center justify-center gap-2 ${!reviewText.trim() ? 'opacity-30 cursor-not-allowed' : 'hover:bg-ishimura-red/20'}`}
+                            className={`flex-1 sm:flex-2 border border-ishimura-red/50 bg-ishimura-red/10 text-ishimura-red text-[10px] font-bold tracking-widest py-3 px-6 transition-all flex items-center justify-center gap-2 ${!reviewText.trim() ? 'opacity-30 cursor-not-allowed' : 'hover:bg-ishimura-red/20'}`}
                         >
                             <Send size={12} />
                             SOUMETTRE_LA_REVUE

@@ -16,7 +16,7 @@ const SlotModal = ({ isOpen, onClose, onConfirm, activeSkin }) => {
 
     return (
         <div className="fixed inset-0 z-[120] flex items-center justify-center backdrop-blur-md p-4 animate-in fade-in duration-300" style={{ backgroundColor: 'var(--theme-bg-modal)' }}>
-            <div className={`w-full max-w-2xl industrial-border shadow-2xl ${skinBorder} p-8 relative overflow-hidden pointer-events-auto`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
+            <div className={`w-full max-w-2xl industrial-border shadow-2xl ${skinBorder} p-4 md:p-8 relative overflow-hidden pointer-events-auto`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
                 <div className="flex justify-between items-center mb-8">
                     <h3 className={`text-xl font-bold tracking-widest ${skinColor} uppercase`}>CONFIG_CRÉNEAU_HORAIRE</h3>
                     <button onClick={onClose} className="opacity-40 hover:opacity-100 transition-all"><X size={20} /></button>

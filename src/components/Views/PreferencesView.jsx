@@ -25,7 +25,7 @@ const PreferencesView = ({ settings, updateSettings }) => {
     ];
 
     return (
-        <div className="p-8 space-y-12 animate-in fade-in duration-700">
+        <div className="p-4 md:p-8 space-y-12 animate-in fade-in duration-700">
             <div className="flex items-center gap-4 border-b border-current/20 pb-6">
                 <Settings size={32} className="animate-spin-slow" />
                 <div>
@@ -38,7 +38,7 @@ const PreferencesView = ({ settings, updateSettings }) => {
                 <div className="flex items-center gap-3 text-sm font-bold tracking-[0.2em] opacity-60 uppercase">
                     <Palette size={18} /> SKIN_DU_CORE
                 </div>
-                <div className="flex gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {skins.map(s => (
                         <button
                             key={s.id}
@@ -97,7 +97,7 @@ const PreferencesView = ({ settings, updateSettings }) => {
 
 
 
-            <section className="p-8 border border-ishimura-red/20 bg-ishimura-red/5 space-y-4">
+            <section className="p-4 md:p-8 border border-ishimura-red/20 bg-ishimura-red/5 space-y-4">
                 <div className="flex items-center gap-3 text-ishimura-red font-bold tracking-widest text-xs uppercase">
                     <Shield size={16} /> PROTOCOLE_DE_SÉCURITÉ
                 </div>

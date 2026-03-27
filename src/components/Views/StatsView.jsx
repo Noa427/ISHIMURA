@@ -206,7 +206,7 @@ const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
     };
 
     return (
-        <div className="p-8 space-y-8 animate-in fade-in duration-500">
+        <div className="p-4 md:p-8 space-y-8 animate-in fade-in duration-500">
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8">
                 <div>
@@ -216,7 +216,7 @@ const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
             </div>
 
             {/* Daily Validation Chart */}
-            <div className="industrial-border p-8 bg-current/5">
+            <div className="industrial-border p-4 md:p-8 bg-current/5">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
                     <h4 className="text-sm font-bold tracking-[0.2em] flex items-center gap-2 uppercase">
                         <Activity size={16} className="text-ishimura-amber" /> HISTORIQUE_DES_VALIDATIONS_JOURNALIÈRES
@@ -263,7 +263,7 @@ const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
             </div>
 
             {/* Psychological State Analysis */}
-            <div className="industrial-border p-8 bg-ishimura-cyan/5 border-ishimura-cyan/20">
+            <div className="industrial-border p-4 md:p-8 bg-ishimura-cyan/5 border-ishimura-cyan/20">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
                     <h4 className="text-sm font-bold tracking-[0.2em] flex items-center gap-2 uppercase text-ishimura-cyan">
                         <Brain size={16} /> ANALYSE_DE_L_ÉTAT_PSYCHOLOGIQUE
@@ -472,7 +472,7 @@ const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
             </div>
 
             {/* Contrat History */}
-            <div className="industrial-border p-8">
+            <div className="industrial-border p-4 md:p-8">
                 <h4 className="text-sm font-bold tracking-[0.2em] mb-6 flex items-center gap-2 uppercase">
                     <Shield size={16} /> CONTRATS_TENUS — HISTORIQUE
                 </h4>

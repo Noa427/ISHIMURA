@@ -45,7 +45,7 @@ const DashboardView = ({
     }
 
     return (
-        <div className="p-8 space-y-8 animate-in fade-in duration-500">
+        <div className="p-4 md:p-8 space-y-8 animate-in fade-in duration-500">
             {/* Validation Card */}
             {!todayData.validated && (
                 <div className="industrial-border p-6 bg-ishimura-amber/5 border-ishimura-amber/30 space-y-6">

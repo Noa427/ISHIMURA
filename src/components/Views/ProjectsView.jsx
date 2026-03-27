@@ -11,8 +11,8 @@ const ProjectsView = ({
     const activeProjects = (data.projects || []).filter(p => showArchived ? true : p.status !== 'archived');
 
     return (
-        <div className="p-16 space-y-16 animate-in fade-in duration-700">
-            <div className="flex justify-between items-center">
+        <div className="p-4 md:p-8 lg:p-16 space-y-8 md:space-y-16 animate-in fade-in duration-700">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div className="flex items-center gap-6">
                     <h3 className="text-2xl font-bold tracking-[0.4em] uppercase">MODULE_DE_GESTION_CORE</h3>
                     <button
@@ -48,8 +48,8 @@ const ProjectsView = ({
                         secondarySteps.every(s => s.status === 'DONE' || s.status === 'done');
 
                     return (
-                        <div key={project.id} className={`industrial-border p-8 group transition-all hover:border-current relative overflow-hidden ${project.status === 'archived' ? 'opacity-40 grayscale' : ''}`}>
-                            <div className="flex justify-between items-start mb-8">
+                        <div key={project.id} className={`industrial-border p-4 md:p-8 group transition-all hover:border-current relative overflow-hidden ${project.status === 'archived' ? 'opacity-40 grayscale' : ''}`}>
+                            <div className="flex flex-col sm:flex-row justify-between items-start gap-4 mb-8">
                                 <div className="flex gap-6">
                                     <div className="p-4 border-2 border-current" style={{ backgroundColor: 'var(--theme-bg-secondary)' }}>
                                         <ProjectIcon size={32} className="glow-amber" style={{ color: project.color }} />
@@ -62,7 +62,7 @@ const ProjectsView = ({
                                         </div>
                                     </div>
                                 </div>
-                                <div className="flex flex-col items-end gap-2">
+                                <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 w-full sm:w-auto">
                                     <div className="text-3xl font-bold tracking-tighter italic">{progress}%</div>
                                     <div className="flex gap-2">
                                         <button

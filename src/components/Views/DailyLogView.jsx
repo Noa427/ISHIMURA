@@ -35,7 +35,7 @@ const DailyLogView = ({
     };
 
     return (
-        <div className={`p-8 space-y-6 animate-in slide-in-from-bottom-4 duration-500 ${isPastDate ? 'opacity-50' : ''}`}>
+        <div className={`p-4 md:p-8 space-y-6 animate-in slide-in-from-bottom-4 duration-500 ${isPastDate ? 'opacity-50' : ''}`}>
             {/* HEADER */}
             <div className="flex justify-between items-center mb-8">
                 <div className="flex items-center gap-6">
@@ -483,7 +483,7 @@ const DailyLogView = ({
                                     <label className={`text-[9px] font-bold tracking-widest ${skinAccent} uppercase flex items-center gap-2`}>
                                         <Activity size={10} /> RÉCURRENCE
                                     </label>
-                                    <div className="grid grid-cols-3 gap-3">
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                         {[
                                             { id: 'WEEK', label: 'SEMAINE' },
                                             { id: 'MONTH', label: 'MOIS' },
