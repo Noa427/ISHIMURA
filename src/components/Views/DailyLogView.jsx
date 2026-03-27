@@ -22,9 +22,9 @@ const DailyLogView = ({
     const [paramDays, setParamDays] = useState([]);
     const [paramRecurrence, setParamRecurrence] = useState('ALWAYS');
     const IMPORTANCES = [
-        { id: 'STANDARD', label: 'PROTOCOLE_STANDARD', color: 'border-ishimura-gray/60', textColor: 'text-ishimura-gray' },
-        { id: 'INFESTATION', label: 'ALERTE_INFESTATION', color: 'border-ishimura-cyan', textColor: 'text-ishimura-cyan' },
-        { id: 'CONVERGENCE', label: 'CONVERGENCE_CRITIQUE', color: 'border-ishimura-red', textColor: 'text-ishimura-red' },
+        { id: 'STANDARD', label: 'PROTOCOLE_NORMAL', color: 'border-ishimura-gray/60', textColor: 'text-ishimura-gray' },
+        { id: 'INFESTATION', label: 'ALERTE_MENACE', color: 'border-ishimura-cyan', textColor: 'text-ishimura-cyan' },
+        { id: 'CONVERGENCE', label: 'CRITIQUE_MAJEUR', color: 'border-ishimura-red', textColor: 'text-ishimura-red' },
     ];
 
     const formatDate = (date) => date.toISOString().split('T')[0];
@@ -54,7 +54,7 @@ const DailyLogView = ({
                             JOURNAL_VERROUILLÉ
                         </div>
                     ) : (
-                        <div className="text-[10px] font-bold tracking-[0.4em] opacity-30 uppercase">LOG_DE_MISSION_ACTIF</div>
+                        <div className="text-[10px] font-bold tracking-[0.4em] opacity-30 uppercase">JOURNAL_OPÉRATIONNEL_ACTIF</div>
                     )}
                 </div>
                 {!isPastDate && (
@@ -119,7 +119,7 @@ const DailyLogView = ({
                                 {/* PARAMETERS */}
                                 <div className="space-y-4">
                                     <div className="text-[10px] font-bold tracking-[0.3em] opacity-30 mb-4 flex items-center gap-2 uppercase">
-                                        <Activity size={12} /> PARAMÈTRES_VITAUX
+                                        <Activity size={12} /> INDICATEURS_SYSTÈME
                                     </div>
                                     <div className="grid grid-cols-1 gap-3">
                                         {(data.settings.globalParameters || []).map(param => {
@@ -173,7 +173,7 @@ const DailyLogView = ({
                                 {/* OBJECTIVES */}
                                 <div className="space-y-4">
                                     <div className="text-[10px] font-bold tracking-[0.3em] opacity-30 mb-4 flex items-center justify-between uppercase">
-                                        <div className="flex items-center gap-2"><Target size={12} /> OBJECTIFS_DE_MISSION</div>
+                                        <div className="flex items-center gap-2"><Target size={12} /> OBJECTIFS_OPÉRATIONNELS</div>
                                         {!isPastDate && (
                                             <button
                                                 onClick={() => { setSelectedSlotForProject(sIdx); setIsProjectModalOpen(true); }}
@@ -257,7 +257,7 @@ const DailyLogView = ({
             {/* Written Log */}
             <div className="industrial-border p-6 mt-12 bg-ishimura-amber/5">
                 <h3 className="text-sm font-bold tracking-[0.3em] mb-4 flex items-center gap-2">
-                    <MessageSquare size={16} /> LOG_ÉCRIT : RAPPORT_POST_MISSION
+                    <MessageSquare size={16} /> RAPPORT_ÉCRIT : RAPPORT_POST_OPÉRATION
                 </h3>
                 <textarea
                     className="w-full border border-current/20 p-4 text-xs focus:outline-none focus:border-current min-h-[150px] placeholder:text-current/10 font-mono"
@@ -398,7 +398,7 @@ const DailyLogView = ({
                                         <Activity size={18} className={skinColor} />
                                     </div>
                                     <div>
-                                        <h2 className={`text-lg font-bold tracking-[0.3em] ${skinColor} uppercase ${skinGlow}`}>CONFIGURER_PARAMÈTRE</h2>
+                                        <h2 className={`text-lg font-bold tracking-[0.3em] ${skinColor} uppercase ${skinGlow}`}>CONFIGURER_INDICATEUR</h2>
                                         <div className="text-[7px] opacity-40 tracking-[0.1em] mt-0.5 uppercase">INITIALISATION_PROTOCOLE</div>
                                     </div>
                                 </div>
@@ -412,7 +412,7 @@ const DailyLogView = ({
                                         type="text"
                                         value={paramInputText}
                                         onChange={(e) => setParamInputText(e.target.value)}
-                                        placeholder="NOM_DU_PARAMÈTRE..."
+                                        placeholder="NOM_DE_L_INDICATEUR..."
                                         className={`w-full border-b ${skinBorderInput} p-3 text-xl font-bold ${skinColor} focus:outline-none focus:${skinBorder} focus:${skinBgInputHover} transition-all placeholder:opacity-10 uppercase`}
                                         style={{ backgroundColor: 'var(--theme-bg-input)' }}
                                     />

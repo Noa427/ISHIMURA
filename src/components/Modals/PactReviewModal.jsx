@@ -26,7 +26,7 @@ const PactReviewModal = ({ isOpen, onClose, onSubmit, activeSkin }) => {
                     <div className="flex items-center justify-between mb-6">
                         <div className="flex items-center gap-3">
                             <AlertTriangle size={20} className="text-ishimura-red animate-pulse" />
-                            <span className="text-sm font-bold tracking-[0.3em] text-ishimura-red">REVUE_DE_CONTRAT</span>
+                            <span className="text-sm font-bold tracking-[0.3em] text-ishimura-red">REVUE_DE_CONTRAT_HEBDOMADAIRE</span>
                         </div>
                         <button onClick={onClose} className="opacity-30 hover:opacity-80 transition-all">
                             <X size={18} />
@@ -36,10 +36,10 @@ const PactReviewModal = ({ isOpen, onClose, onSubmit, activeSkin }) => {
                     {/* Message */}
                     <div className="border-l-2 border-ishimura-red/50 pl-4 mb-6 space-y-2">
                         <div className="text-[10px] text-ishimura-red/80 tracking-widest font-bold">
-                            PROTOCOLE_D'ÉQUIPAGE_NON_RESPECTÉ
+                            PROTOCOLE_OMBRE_NON_RESPECTÉ
                         </div>
                         <div className="text-[11px] opacity-50 leading-relaxed">
-                            Pour débloquer un nouveau contrat, tu dois analyser ce qui t'a empêché de tenir tes engagements.
+                            Pour débloquer un nouveau contrat hebdomadaire, tu dois analyser ce qui t'a empêché de tenir tes engagements.
                             Cette réflexion est une partie intégrante du protocole de survie.
                         </div>
                     </div>

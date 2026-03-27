@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { getRecencyFactor, getMarkerValue } from '../utils/calculations';
+import { getRecencyFactor, getValeurSignal } from '../utils/calculations';
 
 /**
  * Hook containing the game mechanics logic for ISHIMURA Protocol.
@@ -45,9 +45,9 @@ export const useGameMechanics = (data) => {
     }, [data.projects]);
 
     /**
-     * Calculates the Marker Influence for a given day.
+     * Calculates the Dérive for a given day.
      */
-    const calculateMarkerInfluence = useCallback((dayData) => {
+    const calculateDerive = useCallback((dayData) => {
         if (!dayData) return 0;
         let influence = 0;
         dayData.slots.forEach(slot => {
@@ -55,21 +55,21 @@ export const useGameMechanics = (data) => {
 
             // Objectives
             slot.objectives.forEach(obj => {
-                influence += getMarkerValue(obj.status) * slotMultiplier;
+                influence += getValeurSignal(obj.status) * slotMultiplier;
             });
 
             // Parameters
             Object.values(slot.parameterStatuses || {}).forEach(status => {
-                influence += getMarkerValue(status) * slotMultiplier;
+                influence += getValeurSignal(status) * slotMultiplier;
             });
         });
         return Math.max(0, Math.min(100, influence));
     }, []);
 
     /**
-     * Calculates the RIG Health (Monthly Health) based on history.
+     * Calculates the Santé RIG (Monthly Health) based on history.
      */
-    const calculateRigHealth = useCallback((history, days = 30) => {
+    const calculateCoreSante = useCallback((history, days = 30) => {
         if (!history) return 100;
         const historyEntries = Object.entries(history);
         const now = new Date();
@@ -101,20 +101,20 @@ export const useGameMechanics = (data) => {
     }, []);
 
     /**
-     * Calculates node rewards based on streak and perfection.
+     * Calculates récompenses de points based on serie and perfection.
      */
-    const calculateNodeRewards = useCallback((streak, isPerfect) => {
-        if (!isPerfect) return { nodesToAdd: 0, newStreak: 0 };
-        const newStreak = streak + 1;
-        const nodesToAdd = newStreak >= 3 ? 2 : 1;
-        return { nodesToAdd, newStreak };
+    const calculatePointRewards = useCallback((serie, isPerfect) => {
+        if (!isPerfect) return { pointsToAdd: 0, newSerie: 0 };
+        const newSerie = serie + 1;
+        const pointsToAdd = newSerie >= 3 ? 2 : 1;
+        return { pointsToAdd, newSerie };
     }, []);
 
     /**
-     * Calculates the RIG trend based on the last 7 days vs the previous 7 days.
+     * Calculates the Tendance RIG based on the last 7 days vs the previous 7 days.
      * Returns { trend, currentAvg, previousAvg, hasEnoughData }
      */
-    const calculateRigTrend = useCallback((history) => {
+    const calculateTendanceCore = useCallback((history) => {
         if (!history) return { hasEnoughData: false };
         const historyEntries = Object.entries(history).sort((a, b) => b[0].localeCompare(a[0])); // Sort by date descending
         if (historyEntries.length < 7) return { hasEnoughData: false };
@@ -150,9 +150,9 @@ export const useGameMechanics = (data) => {
 
     return {
         calculateCoreScore,
-        calculateMarkerInfluence,
-        calculateRigHealth,
-        calculateNodeRewards,
-        calculateRigTrend
+        calculateMarkerInfluence: calculateDerive,
+        calculateRigHealth: calculateCoreSante,
+        calculateNodeRewards: calculatePointRewards,
+        calculateRigTrend: calculateTendanceCore
     };
 };

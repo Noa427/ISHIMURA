@@ -1,7 +1,7 @@
 import React from 'react';
 import { Book } from 'lucide-react';
 
-const JournalView = ({ data, logView, setLogView, setActivePage, setCurrentDate }) => {
+const ArchivesView = ({ data, logView, setLogView, setActivePage, setCurrentDate }) => {
     const getJournalData = () => {
         const history = Object.entries(data.history).sort((a, b) => b[0].localeCompare(a[0]));
         if (logView === 'jours') return history;
@@ -30,7 +30,7 @@ const JournalView = ({ data, logView, setLogView, setActivePage, setCurrentDate 
     return (
         <div className="p-8 space-y-8 animate-in fade-in duration-500">
             <div className="flex justify-between items-center mb-8">
-                <h3 className="text-xl font-bold tracking-[0.3em] uppercase">ARCHIVES_DE_BORD</h3>
+                <h3 className="text-xl font-bold tracking-[0.3em] uppercase">ARCHIVES_DE_MISSION</h3>
                 <div className="flex border border-ishimura-cyan/30 overflow-hidden">
                     {['jours', 'semaines', 'mois'].map(v => (
                         <button
@@ -92,7 +92,7 @@ const JournalView = ({ data, logView, setLogView, setActivePage, setCurrentDate 
                             <div key={groupName} className="industrial-border p-6 flex justify-between items-center">
                                 <div>
                                     <div className="text-lg font-bold tracking-[0.2em]">{groupName}</div>
-                                    <div className="text-[8px] opacity-30 uppercase mt-1">{items.length} ENTRÉES_SYNCHRONISÉES</div>
+                                    <div className="text-[8px] opacity-30 uppercase mt-1">{items.length} ARCHIVES_SYNCHRONISÉES</div>
                                 </div>
                                 <div className={`text-2xl font-bold italic ${statusText}`}>{avg}%</div>
                             </div>
@@ -104,4 +104,4 @@ const JournalView = ({ data, logView, setLogView, setActivePage, setCurrentDate 
     );
 };
 
-export default JournalView;
+export default ArchivesView;

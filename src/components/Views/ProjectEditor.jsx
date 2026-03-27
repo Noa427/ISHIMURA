@@ -40,7 +40,7 @@ const ProjectEditor = ({
                             <Layers size={20} />
                         </div>
                         <h3 className={`text-2xl font-bold tracking-[0.3em] ${skinColor} uppercase`}>
-                            [CONFIGURATION_PROJET : {editingProject.name}]
+                            [CONFIGURATION_MISSION : {editingProject.name}]
                         </h3>
                     </div>
                     <div className="flex items-center gap-6">
@@ -65,12 +65,12 @@ const ProjectEditor = ({
                                 style={{ backgroundColor: 'var(--theme-bg-input)' }}
                                 value={editingProject.name}
                                 onChange={(e) => setEditingProject({ ...editingProject, name: e.target.value.toUpperCase() })}
-                                placeholder="NOM_DU_PROJET..."
+                                placeholder="NOM_DE_LA_MISSION..."
                             />
                         </div>
 
                         <div>
-                            <div className={`text-[10px] font-bold tracking-widest ${skinTextMuted} mb-4 uppercase`}>IMPORTANCE_STRATÉGIQUE</div>
+                            <div className={`text-[10px] font-bold tracking-widest ${skinTextMuted} mb-4 uppercase`}>PRIORITÉ_STRATÉGIQUE</div>
                             <div className="grid grid-cols-3 gap-4">
                                 {importances.map(imp => (
                                     <button
@@ -122,7 +122,7 @@ const ProjectEditor = ({
                         <div>
                             <div className="flex justify-between items-center mb-4">
                                 <div className={`text-[10px] font-bold tracking-widest ${skinTextMuted} uppercase flex items-center gap-2`}>
-                                    <Target size={12} /> OBJECTIFS_STRATÉGIQUES (x2)
+                                    <Target size={12} /> OBJECTIFS_CRITIQUES (x2)
                                 </div>
                                 <button
                                     onClick={() => setEditingProject({ ...editingProject, mainObjectives: [...mainObjectives, { id: Date.now(), text: "", status: 'todo' }] })}
@@ -168,7 +168,7 @@ const ProjectEditor = ({
                         <div>
                             <div className="flex justify-between items-center mb-4">
                                 <div className={`text-[10px] font-bold tracking-widest ${skinTextMuted} uppercase flex items-center gap-2`}>
-                                    <Brain size={12} /> ÉTAPES_PRIMAIRES (x2)
+                                    <Brain size={12} /> ÉTAPES_MAJEURES (x2)
                                 </div>
                                 <button
                                     onClick={() => setEditingProject({ ...editingProject, primarySteps: [...primarySteps, { id: Date.now(), text: "", status: 'todo' }] })}
@@ -214,7 +214,7 @@ const ProjectEditor = ({
                         <div>
                             <div className="flex justify-between items-center mb-4">
                                 <div className={`text-[10px] font-bold tracking-widest ${skinTextMuted} uppercase flex items-center gap-2`}>
-                                    <Construction size={12} /> ÉTAPES_SECONDAIRES (x1)
+                                    <Construction size={12} /> ÉTAPES_MINEURES (x1)
                                 </div>
                                 <button
                                     onClick={() => setEditingProject({ ...editingProject, secondarySteps: [...secondarySteps, { id: Date.now(), text: "", status: 'todo' }] })}

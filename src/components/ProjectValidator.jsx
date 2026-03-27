@@ -103,7 +103,7 @@ const ProjectValidator = ({ project, onValidate, onClose, onBack, activeSkin }) 
                         <h2 className="text-3xl font-bold tracking-[0.2em] uppercase mb-2" style={{ color: project.color, textShadow: `0 0 20px ${project.color}44` }}>
                             {project.name}
                         </h2>
-                        <div className="text-[10px] opacity-60 tracking-[0.3em] uppercase">VALIDATEUR_SYSTÈME — {doneCount}/{total} UNITÉS_VALIDÉES</div>
+                        <div className="text-[10px] opacity-60 tracking-[0.3em] uppercase">SYNCHRONISEUR_SYSTÈME — {doneCount}/{total} UNITÉS_SYNCHRONISÉES</div>
                     </div>
                     <button
                         onClick={handleClose}
@@ -129,9 +129,9 @@ const ProjectValidator = ({ project, onValidate, onClose, onBack, activeSkin }) 
 
                 {/* Sections */}
                 <div className="space-y-4">
-                    {renderStepSection("OBJECTIFS_STRATÉGIQUES", mainObjectives, "mainObjectives", true)}
-                    {renderStepSection("ÉTAPES_PRIMAIRES", primarySteps, "primarySteps")}
-                    {renderStepSection("ÉTAPES_SECONDAIRES", secondarySteps, "secondarySteps")}
+                    {renderStepSection("OBJECTIFS_CRITIQUES", mainObjectives, "mainObjectives", true)}
+                    {renderStepSection("ÉTAPES_MAJEURES", primarySteps, "primarySteps")}
+                    {renderStepSection("ÉTAPES_MINEURES", secondarySteps, "secondarySteps")}
                 </div>
 
                 {/* Footer */}
@@ -141,7 +141,7 @@ const ProjectValidator = ({ project, onValidate, onClose, onBack, activeSkin }) 
                         className="flex items-center gap-3 text-[10px] font-bold tracking-[0.3em] opacity-40 hover:opacity-100 hover:text-ishimura-amber transition-all uppercase"
                     >
                         <ArrowLeft size={16} />
-                        RETOUR_AUX_PROJETS
+                        RETOUR_AUX_MISSIONS
                     </button>
                     <div className="text-[10px] font-bold tracking-widest opacity-20 animate-pulse">
                         PROTOCOLE_ISHIMURA_V2.4 // VALIDATION_TRACKER

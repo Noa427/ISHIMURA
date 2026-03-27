@@ -10,7 +10,6 @@ import ProjectsView from './components/Views/ProjectsView';
 import CalendarView from './components/Views/CalendarView';
 import JournalView from './components/Views/JournalView';
 import StatsView from './components/Views/StatsView';
-import BenchView from './components/Views/BenchView';
 import PreferencesView from './components/Views/PreferencesView';
 import ProjectEditor from './components/Views/ProjectEditor';
 import ProjectValidator from './components/ProjectValidator';
@@ -20,6 +19,7 @@ import ConfirmModal from './components/Modals/ConfirmModal';
 import AlertModal from './components/Modals/AlertModal';
 import PactReviewModal from './components/Modals/PactReviewModal';
 import WeeklyPactCard from './components/WeeklyPactCard';
+import FeedbackModal from './components/Modals/FeedbackModal';
 
 // --- HOOKS & UTILS ---
 import { useGameMechanics } from './hooks/useGameMechanics';
@@ -62,6 +62,7 @@ const App = () => {
     const [stasisFocus, setStasisFocus] = useState(null); // { type: 'obj' | 'param', id: number }
     const [isPactReviewOpen, setIsPactReviewOpen] = useState(false);
     const [fromJournal, setFromJournal] = useState(false);
+    const [pendingFeedbacks, setPendingFeedbacks] = useState([]);
 
 
     useEffect(() => {
@@ -84,9 +85,9 @@ const App = () => {
                 ],
                 defaultObjectives: [],
                 globalParameters: [
-                    { id: 1, text: "SANTÉ_PHYSIQUE", scope: 'ALWAYS', hours: [], days: [1, 2, 3, 4, 5, 6, 0], recurrence: 'ALWAYS' },
-                    { id: 2, text: "STABILITÉ_MENTALE", scope: 'ALWAYS', hours: [], days: [1, 2, 3, 4, 5, 6, 0], recurrence: 'ALWAYS' },
-                    { id: 3, text: "RÉSERVES_O2", scope: 'ALWAYS', hours: [], days: [1, 2, 3, 4, 5, 6, 0], recurrence: 'ALWAYS' }
+                    { id: 1, text: "INTÉGRITÉ_CORPORELLE", scope: 'ALWAYS', hours: [], days: [1, 2, 3, 4, 5, 6, 0], recurrence: 'ALWAYS' },
+                    { id: 2, text: "COHÉRENCE_PSY", scope: 'ALWAYS', hours: [], days: [1, 2, 3, 4, 5, 6, 0], recurrence: 'ALWAYS' },
+                    { id: 3, text: "RÉSERVE_AIR", scope: 'ALWAYS', hours: [], days: [1, 2, 3, 4, 5, 6, 0], recurrence: 'ALWAYS' }
                 ],
                 selectedTheme: 'clarke',
                 pactEnabled: true,
@@ -147,7 +148,13 @@ const App = () => {
                                 ...dayData,
                                 slots: newSlots,
                                 validated: true,
-                                nodeAwarded: nodesToAdd > 0
+                                nodeAwarded: nodesToAdd > 0,
+                                feedback: {
+                                    required: !isPerfect,
+                                    text: '',
+                                    filledAt: null,
+                                    auto: true
+                                }
                             };
                             changed = true;
                         }
@@ -162,6 +169,51 @@ const App = () => {
         const interval = setInterval(checkMidnight, 60000); // Check every minute
         return () => clearInterval(interval);
     }, [calculateNodeRewards]);
+
+    // --- FEEDBACK SCANNER ---
+    useEffect(() => {
+        const scanForFeedbacks = () => {
+            const history = data.history || {};
+            const pending = Object.entries(history)
+                .filter(([date, day]) => day.validated && day.feedback?.required && !day.feedback?.text)
+                .map(([date]) => date);
+
+            if (pending.length > 0) {
+                setPendingFeedbacks(prev => {
+                    const combined = [...new Set([...prev, ...pending])];
+                    return combined.sort((a, b) => a.localeCompare(b));
+                });
+            }
+        };
+        scanForFeedbacks();
+    }, [data.history]);
+
+    const handleFeedbackSubmit = (date, text) => {
+        setData(prev => {
+            const dayData = prev.history[date];
+            if (!dayData) return prev;
+
+            const updatedHistory = {
+                ...prev.history,
+                [date]: {
+                    ...dayData,
+                    feedback: {
+                        ...(dayData.feedback || {}),
+                        text,
+                        filledAt: new Date().toISOString()
+                    }
+                }
+            };
+
+            return { ...prev, history: updatedHistory };
+        });
+
+        setPendingFeedbacks(prev => prev.filter(d => d !== date));
+
+        if (pendingFeedbacks.length <= 1) {
+            setAlertConfig({ isOpen: true, title: "RAPPORT_ENREGISTRÉ", message: "SYNCHRONISATION_DU_LOG_TERMINÉE." });
+        }
+    };
 
     // --- THEME APPLICATION ---
     useEffect(() => {
@@ -234,7 +286,7 @@ const App = () => {
             }));
 
             if (nodesToAdd > 0) {
-                setAlertConfig({ isOpen: true, title: 'CONTRAT_HONORÉ', message: `PROTOCOLE_ÉQUIPAGE_VALIDÉ — +2 NŒUDS_ACQUIS` });
+                setAlertConfig({ isOpen: true, title: 'CONTRAT_HONORÉ', message: `PROTOCOLE_OMBRE_VALIDÉ — +2 POINTS_ACQUIS` });
             } else if (!allCompleted && commitments.length > 0) {
                 setIsPactReviewOpen(true);
             }
@@ -669,7 +721,7 @@ const App = () => {
         }));
 
         const message = isPerfect
-            ? `MISSION_RÉUSSIE : ${nodesToAdd} NŒUDS_ACQUIS. MOMENTUM_STASE: ${newStreak}`
+            ? `MISSION_RÉUSSIE : ${nodesToAdd} POINTS_ACQUIS. MOMENTUM_FOCUS: ${newStreak}`
             : `MISSION_CLÔTURÉE : ÉCHECS_DÉTECTÉS. MOMENTUM_RÉINITIALISÉ.`;
         setAlertConfig({ isOpen: true, title: 'RAPPORT_DE_MISSION', message });
     };
@@ -705,7 +757,7 @@ const App = () => {
 
         const hasActive = allStatuses.some(status => status === 'TODO' || status === 'PROCESS');
         if (hasActive) {
-            setAlertConfig({ isOpen: true, title: "SYNCHRONISATION_INTERROMPUE", message: "LOG_INCOMPLET : DES_OBJECTIFS_OU_PARAMÈTRES_SONT_ENCORE_ACTIFS" });
+            setAlertConfig({ isOpen: true, title: "SYNCHRONISATION_INTERROMPUE", message: "LOG_INCOMPLET : DES_OBJECTIFS_OU_PARAMÈTRES_SONT_ENRIG_ACTIFS" });
             return;
         }
 
@@ -726,6 +778,25 @@ const App = () => {
         const isPerfect = allStatuses.every(s => s === 'STABLE') && allStatuses.length > 0;
         const { nodesToAdd, newStreak } = calculateNodeRewards(data.settings.stasisStreak || 0, isPerfect);
 
+        if (!isPerfect) {
+            // Mark as validated but require feedback
+            setData(prev => ({
+                ...prev,
+                settings: { ...prev.settings, stasisStreak: newStreak, nodes: (prev.settings.nodes || 0) + nodesToAdd },
+                history: {
+                    ...prev.history,
+                    [date]: {
+                        ...dayData,
+                        validated: true,
+                        nodeAwarded: nodesToAdd > 0,
+                        feedback: { required: true, text: '', filledAt: null, auto: false }
+                    }
+                }
+            }));
+            // The scanner useEffect will pick this up and show the modal
+            return;
+        }
+
         setData(prev => ({
             ...prev,
             settings: { ...prev.settings, stasisStreak: newStreak, nodes: (prev.settings.nodes || 0) + nodesToAdd },
@@ -734,7 +805,7 @@ const App = () => {
 
         const title = isPerfect ? "SYNCHRONISATION_RÉUSSIE" : "SYNCHRONISATION_PARTIELLE";
         const message = isPerfect
-            ? `AMÉLIORATION_SYSTÈME : ${nodesToAdd} NŒUDS_ACQUIS. MOMENTUM_STASE: ${newStreak}`
+            ? `AMÉLIORATION_SYSTÈME : ${nodesToAdd} POINTS_ACQUIS. MOMENTUM_FOCUS: ${newStreak}`
             : "LOG_TERMINÉ : RÉCUPÉRATION_DE_DONNÉES_PARTIELLE (ÉCHECS_DÉTECTÉS). MOMENTUM_RÉINITIALISÉ.";
         setAlertConfig({ isOpen: true, title, message });
     };
@@ -777,22 +848,14 @@ const App = () => {
     const totalInstability = Math.max(0, Math.min(100, markerInfluence + glitchIntensity));
 
     // --- EFFECTS ---
-    useEffect(() => {
-        let interval;
-        if (isStasisActive && stasisTimer > 0) {
-            interval = setInterval(() => setStasisTimer(prev => prev - 1), 1000);
-        } else if (stasisTimer === 0) {
-            setIsStasisActive(false);
-        }
-        return () => clearInterval(interval);
-    }, [isStasisActive, stasisTimer]);
+    // Legacy stasis timer logic removed - now handled by PomodoroTimer component
 
     useEffect(() => {
         const handleKeyDown = (e) => {
             if (e.altKey && e.key.toLowerCase() === 'k') {
                 e.preventDefault();
                 if (totalInstability >= 80) {
-                    setAlertConfig({ isOpen: true, title: "ERREUR_SYSTÈME", message: "MODULE_KINÉSIE_DÉSACTIVÉ : INFLUENCE_DU_MARQUEUR_TROP_ÉLEVÉE." });
+                    setAlertConfig({ isOpen: true, title: "ERREUR_SYSTÈME", message: "MODULE_RAPIDE_DÉSACTIVÉ : DÉRIVE_TROP_ÉLEVÉE." });
                 } else {
                     setIsKinesisOpen(prev => !prev);
                 }
@@ -830,51 +893,94 @@ const App = () => {
     const icons = [Target, Zap, Shield, Brain, Construction, Flame, Orbit, Satellite, Biohazard, Diamond];
     const palette = Array.from({ length: 20 }).map((_, i) => `hsl(${i * 18}, 80%, 50%)`);
     const importances = [
-        { id: 'STANDARD', label: 'PROTOCOLE_STANDARD', impact: 1 },
+        { id: 'STANDARD', label: 'PROTOCOLE_NORMAL', impact: 1 },
         { id: 'INFESTATION', label: 'ALERTE_INFESTATION', impact: 2 },
-        { id: 'CONVERGENCE', label: 'CONVERGENCE_CRITIQUE', impact: 3 },
+        { id: 'CONVERGENCE', label: 'CONVERGENCE_CONVERGENCE', impact: 3 },
     ];
 
     const injectFakeData = useCallback(() => {
         const history = {};
-        const now = new Date();
         const habits = data.settings.globalParameters || [];
 
-        console.log("[INJECT_FAKE_V8] Génération de données factices cohérentes...");
+        const startDate = new Date('2025-12-01T00:00:00');
+        const endDate = new Date('2026-03-26T23:59:59');
 
-        for (let i = 1; i <= 14; i++) {
-            const d = new Date();
-            d.setDate(now.getDate() - i);
-            const key = formatDate(d);
+        const objectivesPool = [
+            "MAINTENANCE_RÉACTEUR", "CALIBRAGE_ADS", "NETTOYAGE_HYDROPHONIQUE",
+            "SURVEILLANCE_PONT", "RÉPARATION_COQUE", "SCAN_RADAR",
+            "INVENTAIRE_MÉDICAL", "OPTIMISATION_O2", "RECHARGE_BATTERIES",
+            "PURGE_SYSTÈME_EAU", "VÉRIFICATION_SAS", "TEST_COMMUNICATIONS"
+        ];
+
+        const logsPool = {
+            PERFECT: "SYSTÈMES_NOMINAUX. AUCUNE_ANOMALIE_DÉTECTÉE. TOUS_LES_PROTOCOLES_RESPECTÉS.",
+            PARTIAL: "DÉFAILLANCE_MINEURE_DES_SYSTÈMES. PROTOCOLE_DE_RÉCUPÉRATION_ENGAGÉ. DONNÉES_PARTIELLES.",
+            CRITICAL: "ALERTE_CONVERGENCE. PERTE_DE_DONNÉES_DÉTECTÉE. INTÉGRITÉ_DU_VAISSEAU_COMPROMISE."
+        };
+
+        const feedbackPool = [
+            "Fatigue excessive due à la stase prolongée.",
+            "Interférence du Signal détectée dans le secteur 4.",
+            "Manque de ressources pour compléter la maintenance.",
+            "Dysfonctionnement mineur de l'IA de bord.",
+            "Besoin de recalibrage des senseurs thermiques."
+        ];
+
+        let current = new Date(startDate);
+        while (current <= endDate) {
+            const key = formatDate(current);
             const slots = DEFAULT_SLOTS.map(time => {
                 const slotHour = parseInt(time.split(':')[0]);
                 const parameterStatuses = {};
-
                 habits.forEach(h => {
                     if (isHabitActive(h, key, slotHour)) {
-                        parameterStatuses[h.id] = Math.random() > 0.3 ? 'STABLE' : (Math.random() > 0.5 ? 'BOF' : 'ÉCHEC');
+                        parameterStatuses[h.id] = Math.random() > 0.4 ? 'STABLE' : (Math.random() > 0.6 ? 'BOF' : 'ÉCHEC');
                     }
                 });
+
+                const numObjs = 1 + Math.floor(Math.random() * 3);
+                const objectives = Array.from({ length: numObjs }).map(() => ({
+                    id: Math.random(),
+                    text: objectivesPool[Math.floor(Math.random() * objectivesPool.length)],
+                    status: Math.random() > 0.3 ? 'STABLE' : (Math.random() > 0.7 ? 'BOF' : 'ÉCHEC')
+                }));
 
                 return {
                     time,
                     mood: ['happy', 'neutral', 'sad'][Math.floor(Math.random() * 3)],
-                    objectives: [
-                        { id: Math.random(), text: "MAINTENANCE_SYSTÈME", status: Math.random() > 0.2 ? 'STABLE' : 'ÉCHEC' },
-                        { id: Math.random(), text: "SURVEILLANCE_PONT", status: Math.random() > 0.3 ? 'STABLE' : 'BOF' }
-                    ],
+                    objectives,
                     parameterStatuses
                 };
             });
-            history[key] = { slots, writtenLog: "RAPPORT_DE_TEST_GÉNÉRÉ_AUTOMATIQUEMENT.", validated: true };
+
+            const allStatuses = slots.flatMap(s => [
+                ...s.objectives.map(o => o.status),
+                ...Object.values(s.parameterStatuses)
+            ]);
+            const isPerfect = allStatuses.every(s => s === 'STABLE') && allStatuses.length > 0;
+            const hasCritical = allStatuses.some(s => s === 'ÉCHEC');
+
+            history[key] = {
+                slots,
+                writtenLog: isPerfect ? logsPool.PERFECT : (hasCritical ? logsPool.CRITICAL : logsPool.PARTIAL),
+                validated: true,
+                feedback: isPerfect ? null : {
+                    required: true,
+                    text: feedbackPool[Math.floor(Math.random() * feedbackPool.length)],
+                    filledAt: new Date(current).toISOString(),
+                    auto: Math.random() > 0.5
+                }
+            };
+
+            current.setDate(current.getDate() + 1);
         }
         return history;
     }, [data.settings.globalParameters]);
 
     useEffect(() => {
-        const hasReset = localStorage.getItem('ishimura_data_reset_v9');
+        const hasReset = localStorage.getItem('ishimura_data_reset_v10');
         if (!hasReset) {
-            console.log("--- RÉINITIALISATION_TOTALE_V9_DÉMARRÉE ---");
+            console.log("--- RÉINITIALISATION_TOTALE_V10_DÉMARRÉE ---");
 
             const defaultParams = [
                 { id: 1, text: "SANTÉ_PHYSIQUE", scope: 'ALWAYS', hours: [], days: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'], recurrence: 'ALWAYS' },
@@ -888,33 +994,7 @@ const App = () => {
                     globalParameters: defaultParams
                 };
 
-                // Generate fake data using these fresh settings
-                const history = {};
-                const now = new Date();
-                for (let i = 1; i <= 14; i++) {
-                    const d = new Date();
-                    d.setDate(now.getDate() - i);
-                    const key = formatDate(d);
-                    const slots = DEFAULT_SLOTS.map(time => {
-                        const slotHour = parseInt(time.split(':')[0]);
-                        const parameterStatuses = {};
-                        defaultParams.forEach(h => {
-                            if (isHabitActive(h, key, slotHour)) {
-                                parameterStatuses[h.id] = Math.random() > 0.3 ? 'STABLE' : (Math.random() > 0.5 ? 'BOF' : 'ÉCHEC');
-                            }
-                        });
-                        return {
-                            time,
-                            mood: ['happy', 'neutral', 'sad'][Math.floor(Math.random() * 3)],
-                            objectives: [
-                                { id: Math.random(), text: "MAINTENANCE_SYSTÈME", status: Math.random() > 0.2 ? 'STABLE' : 'ÉCHEC' },
-                                { id: Math.random(), text: "SURVEILLANCE_PONT", status: Math.random() > 0.3 ? 'STABLE' : 'BOF' }
-                            ],
-                            parameterStatuses
-                        };
-                    });
-                    history[key] = { slots, writtenLog: "RAPPORT_DE_TEST_GÉNÉRÉ_AUTOMATIQUEMENT.", validated: true };
-                }
+                const history = injectFakeData();
 
                 return {
                     ...prev,
@@ -926,8 +1006,8 @@ const App = () => {
                 };
             });
 
-            localStorage.setItem('ishimura_data_reset_v9', 'true');
-            console.log("--- RÉINITIALISATION_TOTALE_V9_TERMINÉE ---");
+            localStorage.setItem('ishimura_data_reset_v10', 'true');
+            console.log("--- RÉINITIALISATION_TOTALE_V10_TERMINÉE ---");
         }
     }, [injectFakeData]);
 
@@ -1043,7 +1123,7 @@ const App = () => {
             case 'calendrier': return <CalendarView currentDate={currentDate} setCurrentDate={setCurrentDate} data={data} formatDate={formatDate} setActivePage={(page) => { setActivePage(page); setFromJournal(false); }} />;
             case 'journal': return <JournalView data={data} logView={logView} setLogView={setLogView} setActivePage={(page) => { setActivePage(page); setFromJournal(page === 'journee'); }} setCurrentDate={setCurrentDate} />;
             case 'stats': return <StatsView data={data} statsView={statsView} setStatsView={setStatsView} STATUSES={STATUSES} pactHistory={data.pactHistory || []} />;
-            case 'bench': return <BenchView data={data} />;
+
             case 'preferences': return <PreferencesView settings={data.settings} updateSettings={updateSettings} />;
             default: return null;
         }
@@ -1087,11 +1167,17 @@ const App = () => {
             <ConfirmModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={confirmDeleteProject} title="ALERTE_DE_TERMINATION" message="ÊTES-VOUS_SÛR_DE_VOULOIR_SUPPRIMER_CE_PROJET ? CETTE_ACTION_EST_IRRÉVERSIBLE." activeSkin={data.settings.activeSkin} />
             <AlertModal isOpen={alertConfig.isOpen} onClose={() => setAlertConfig({ ...alertConfig, isOpen: false })} title={alertConfig.title} message={alertConfig.message} activeSkin={data.settings.activeSkin} />
             <PactReviewModal isOpen={isPactReviewOpen} onClose={() => setIsPactReviewOpen(false)} onSubmit={handleSubmitPactReview} activeSkin={data.settings.activeSkin} />
+            <FeedbackModal
+                isOpen={pendingFeedbacks.length > 0}
+                date={pendingFeedbacks[0]}
+                onSubmit={handleFeedbackSubmit}
+                activeSkin={data.settings.activeSkin}
+            />
 
             {isKinesisOpen && (
                 <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/95 p-4">
                     <div className="w-full max-w-2xl text-center">
-                        <div className="text-[10px] tracking-[0.5em] opacity-40 mb-4 animate-flicker">SAISIE_KINÉSIE_ACTIVE</div>
+                        <div className="text-[10px] tracking-[0.5em] opacity-40 mb-4 animate-flicker">SAISIE_RAPIDE_ACTIVE</div>
                         <input
                             autoFocus
                             type="text"

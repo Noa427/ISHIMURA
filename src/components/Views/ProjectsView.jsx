@@ -14,7 +14,7 @@ const ProjectsView = ({
         <div className="p-16 space-y-16 animate-in fade-in duration-700">
             <div className="flex justify-between items-center">
                 <div className="flex items-center gap-6">
-                    <h3 className="text-2xl font-bold tracking-[0.4em] uppercase">MODULE_DE_GESTION_C.O.R.E</h3>
+                    <h3 className="text-2xl font-bold tracking-[0.4em] uppercase">MODULE_DE_GESTION_CORE</h3>
                     <button
                         onClick={() => setShowArchived(!showArchived)}
                         className={`text-[10px] px-2 py-1 border border-ishimura-cyan/40 text-ishimura-cyan hover:bg-ishimura-cyan/10 transition-all ${showArchived ? 'bg-ishimura-cyan/10' : 'opacity-60'}`}
@@ -23,7 +23,7 @@ const ProjectsView = ({
                     </button>
                 </div>
                 <button onClick={handleAddProject} className="flex items-center gap-2 px-6 py-3 bg-ishimura-amber text-black font-bold text-xs tracking-widest hover:bg-ishimura-amber/80 transition-all shadow-neon-amber">
-                    <Plus size={16} /> INITIALISER_NOUVEAU_PROJET
+                    <Plus size={16} /> INITIALISER_NOUVELLE_MISSION
                 </button>
             </div>
 
@@ -57,7 +57,7 @@ const ProjectsView = ({
                                     <div>
                                         <h4 className="text-2xl font-bold tracking-tighter mb-1 uppercase">{project.name}</h4>
                                         <div className="flex items-center gap-3">
-                                            <span className="text-[10px] font-bold tracking-widest opacity-40 uppercase">IMPORTANCE :</span>
+                                            <span className="text-[10px] font-bold tracking-widest opacity-40 uppercase">PRIORITÉ :</span>
                                             <span className={`text-[10px] font-bold tracking-widest px-2 py-0.5 border border-current/30 ${project.importance === 'CONVERGENCE' ? 'text-ishimura-red animate-pulse' : ''}`}>{project.importance}</span>
                                         </div>
                                     </div>
@@ -105,7 +105,7 @@ const ProjectsView = ({
                                 {mainObjectives.length === 0 && <div className="flex-1" style={{ backgroundColor: 'var(--theme-bg-secondary)' }} />}
                             </div>
                             <div className="text-xs opacity-30 mb-4">
-                                {mainObjectives.filter(o => o.status === 'DONE' || o.status === 'done').length}/{mainObjectives.length} OBJECTIFS_VALIDÉS
+                                {mainObjectives.filter(o => o.status === 'DONE' || o.status === 'done').length}/{mainObjectives.length} OBJECTIFS_SYNCHRONISÉS
                             </div>
 
                             {/* Pixel progress bar */}

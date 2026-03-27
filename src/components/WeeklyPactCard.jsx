@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { CheckSquare, Square, Plus, Trash2, Edit3, Save, Shield, AlertTriangle, Star } from 'lucide-react';
 
-const WeeklyPactCard = ({
-    weeklyPact,
+const ContratHebdomadaireCard = ({
+    contratHebdomadaire,
     onSaveCommitments,
     onToggleCommitment,
     onOpenReview,
@@ -18,8 +18,8 @@ const WeeklyPactCard = ({
     const skinBorder = activeSkin === 'cyan' ? 'border-ishimura-cyan/40' : 'border-ishimura-amber/40';
     const skinBg = activeSkin === 'cyan' ? 'bg-ishimura-cyan/10' : 'bg-ishimura-amber/10';
 
-    // Source of truth = weeklyPact.commitments
-    const commitments = weeklyPact?.commitments || [];
+    // Source of truth = contratHebdomadaire.commitments
+    const commitments = contratHebdomadaire?.commitments || [];
     const completedCount = commitments.filter(c => c.completed).length;
     const totalCount = commitments.length;
 
@@ -38,15 +38,15 @@ const WeeklyPactCard = ({
         setDraftNotes({});
         setPendingNewIds([]);
         setEditingNote(null);
-    }, [weeklyPact?.weekStart]);
+    }, [contratHebdomadaire?.weekStart]);
 
     // --- State helpers ---
     const getDisplayText = (c) => draftTexts[c.id] !== undefined ? draftTexts[c.id] : c.text;
     const getDisplayNote = (c) => draftNotes[c.id] !== undefined ? draftNotes[c.id] : (c.note || '');
 
     // Determine card mode
-    const isBlocked = weeklyPact && !weeklyPact.reviewSubmitted && weeklyPact.pendingReview;
-    const isSuccess = weeklyPact?.weekClosed && weeklyPact?.allCompleted;
+    const isBlocked = contratHebdomadaire && !contratHebdomadaire.reviewSubmitted && contratHebdomadaire.pendingReview;
+    const isSuccess = contratHebdomadaire?.weekClosed && contratHebdomadaire?.allCompleted;
 
     const getWeekLabel = (weekStart) => {
         if (!weekStart) return 'SEMAINE_ACTUELLE';
@@ -113,7 +113,7 @@ const WeeklyPactCard = ({
                 <div className="absolute top-0 right-0 w-32 h-32 bg-ishimura-red/5 rounded-full blur-3xl" />
                 <div className="flex items-center gap-3 mb-4">
                     <AlertTriangle size={18} className="text-ishimura-red animate-pulse" />
-                    <span className="text-xs font-bold tracking-[0.3em] text-ishimura-red">CONTRAT_D'ÉQUIPAGE</span>
+                    <span className="text-xs font-bold tracking-[0.3em] text-ishimura-red">CONTRAT_HEBDOMADAIRE</span>
                 </div>
                 <div className="text-[10px] opacity-60 mb-4 tracking-wider">
                     CONTRAT_NON_HONORÉ — REVUE_OBLIGATOIRE_AVANT_NOUVEAU_CONTRAT
@@ -137,8 +137,8 @@ const WeeklyPactCard = ({
                     <Star size={18} className="text-ishimura-green glow-green" />
                     <span className="text-xs font-bold tracking-[0.3em] text-ishimura-green">CONTRAT_HONORÉ</span>
                 </div>
-                <div className="text-2xl font-bold text-ishimura-green glow-green mb-1">+2 NŒUDS</div>
-                <div className="text-[10px] opacity-50 tracking-wider">PROTOCOLE_ÉQUIPAGE_VALIDÉ — {totalCount}/{totalCount} ENGAGEMENTS</div>
+                <div className="text-2xl font-bold text-ishimura-green glow-green mb-1">+2 POINTS</div>
+                <div className="text-[10px] opacity-50 tracking-wider">PROTOCOLE_OMBRE_VALIDÉ — {totalCount}/{totalCount} ENGAGEMENTS</div>
             </div>
         );
     }
@@ -158,10 +158,10 @@ const WeeklyPactCard = ({
             <div className="flex items-center justify-between mb-5">
                 <div className="flex items-center gap-3">
                     <Shield size={16} className={skinColor} />
-                    <span className={`text-xs font-bold tracking-[0.3em] ${skinColor}`}>CONTRAT_D'ÉQUIPAGE</span>
+                    <span className={`text-xs font-bold tracking-[0.3em] ${skinColor}`}>CONTRAT_HEBDOMADAIRE</span>
                 </div>
                 <div className="text-[9px] opacity-40 tracking-widest">
-                    {getWeekLabel(weeklyPact?.weekStart)}
+                    {getWeekLabel(contratHebdomadaire?.weekStart)}
                 </div>
             </div>
 
@@ -287,4 +287,4 @@ const WeeklyPactCard = ({
     );
 };
 
-export default WeeklyPactCard;
+export default ContratHebdomadaireCard;

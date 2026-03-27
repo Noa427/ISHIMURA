@@ -25,14 +25,14 @@ const SystemHeader = ({ title, activeSkin, todayData, data }) => {
             list.push({ id: 'STAGNATION_PROJET', message: "STAGNATION_DÉTECTÉE" });
         }
 
-        // SURCHARGE_MARQUEUR
+        // SURCHARGE_SIGNAL
         const markerInfluence = todayData.slots.reduce((acc, slot) => {
-            const slotMultiplier = slot.importance === 'CONVERGENCE' ? 3 : slot.importance === 'INFESTATION' ? 2 : 1;
+            const slotMultiplier = slot.importance === 'CRITIQUE' ? 3 : slot.importance === 'MENACE' ? 2 : 1;
             const objMarker = slot.objectives.reduce((s, o) => s + (o.status === 'ÉCHEC' ? 15 : o.status === 'BOF' ? 2 : -5), 0);
             return acc + (objMarker * slotMultiplier);
         }, 0);
         if (markerInfluence > 50) {
-            list.push({ id: 'SURCHARGE_MARQUEUR', message: "SURCHARGE_MARQUEUR_CRITIQUE" });
+            list.push({ id: 'SURCHARGE_SIGNAL', message: "SURCHARGE_SIGNAL_CRITIQUE" });
         }
 
         return list;

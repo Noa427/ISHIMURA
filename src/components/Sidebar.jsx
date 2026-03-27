@@ -9,9 +9,8 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
         { id: 'journee', label: 'JOURNÉE', icon: Clock },
         { id: 'projets', label: 'PROJETS', icon: Layers },
         { id: 'calendrier', label: 'CALENDRIER', icon: Calendar },
-        { id: 'journal', label: 'JOURNAL', icon: Book },
+        { id: 'journal', label: 'ARCHIVES', icon: Book },
         { id: 'stats', label: 'STATS', icon: Activity },
-        { id: 'bench', label: 'ÉTABLI', icon: Cpu },
         { id: 'preferences', label: 'PARAMÈTRES', icon: Settings },
     ];
 
@@ -76,7 +75,7 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
                 <div className="p-6 border-b border-current/20">
                     <div className={`flex items-center gap-3 ${skinColor}`}>
                         <Orbit size={24} className={skinGlow} />
-                        <span className="font-bold tracking-[0.2em] text-xl">ISHIMURA</span>
+                        <span className="font-bold tracking-[0.2em] text-xl">ISHINOMURA</span>
                     </div>
                     <div className="text-[10px] opacity-40 mt-1 tracking-widest uppercase">ARMURE_DE_SURVIE_v3.1</div>
                 </div>
@@ -84,18 +83,14 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
                     {navItems.map((item) => (
                         <button
                             key={item.id}
-                            onClick={() => {
-                                if (item.id === 'bench' && totalInstability >= 100) return;
-                                setActivePage(item.id);
-                            }}
-                            disabled={item.id === 'bench' && totalInstability >= 100}
+                            onClick={() => setActivePage(item.id)}
                             className={`w-full flex items-center gap-4 px-6 py-4 transition-all duration-300 group ${activePage === item.id
                                 ? 'bg-current/10 border-r-2 border-current'
                                 : 'opacity-40 hover:opacity-80 hover:bg-current/5'
-                                } ${item.id === 'bench' && totalInstability >= 100 ? 'cursor-not-allowed grayscale' : ''}`}
+                                }`}
                         >
-                            {item.id === 'bench' && totalInstability >= 100 ? <Shield size={20} className="text-ishimura-red" /> : <item.icon size={20} className={activePage === item.id ? skinGlow : ''} />}
-                            <span className="font-bold tracking-widest text-sm">{item.id === 'bench' && totalInstability >= 100 ? 'VERROUILLÉ' : item.label}</span>
+                            <item.icon size={20} className={activePage === item.id ? skinGlow : ''} />
+                            <span className="font-bold tracking-widest text-sm">{item.label}</span>
                         </button>
                     ))}
                 </nav>
@@ -106,7 +101,7 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
                         <div className="flex items-center justify-between text-[10px] opacity-50">
                             <div className="flex items-center gap-2">
                                 <Cpu size={12} />
-                                <span>NŒUDS: {nodes}</span>
+                                <span>POINTS: {nodes}</span>
                             </div>
                             <div className="flex items-center gap-2">
                                 <Activity size={12} />
@@ -122,7 +117,7 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
                                 }`}>
                                 {!rigTrend.hasEnoughData
                                     ? "DONNÉES_INSUFFISANTES_POUR_PRÉDICTION"
-                                    : `SI_TU_CONTINUES_CETTE_TENDANCE, DANS 7 JOURS : ${rigTrend.trend > 0 ? '+' : ''}${Math.round(rigTrend.trend)}% RIG`
+                                    : `SI_TU_CONTINUES_CETTE_TENDANCE, DANS 7 JOURS : ${rigTrend.trend > 0 ? '+' : ''}${Math.round(rigTrend.trend)}% CORE`
                                 }
                             </div>
                         )}
@@ -131,7 +126,7 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
                             <div className={`mb-2 transition-colors duration-500 relative z-50 ${totalInstability > 80 ? 'text-ishimura-red' : totalInstability > 50 ? 'text-ishimura-amber' : 'text-current'}`}>
                                 <Zap size={32} className={totalInstability > 50 ? 'animate-pulse' : ''} />
                             </div>
-                            <div className="text-[8px] font-bold tracking-[0.3em] opacity-40 uppercase mb-1">INFLUENCE_MARQUEUR</div>
+                            <div className="text-[8px] font-bold tracking-[0.3em] opacity-40 uppercase mb-1">DÉRIVE</div>
                             <div className={`text-xl font-bold italic ${totalInstability > 80 ? 'text-ishimura-red glow-red' : totalInstability > 50 ? 'text-ishimura-amber glow-amber' : ''}`}>
                                 {totalInstability}%
                             </div>
