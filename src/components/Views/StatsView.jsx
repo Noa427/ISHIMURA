@@ -10,7 +10,7 @@ import {
     formatDate
 } from '../../utils/calculations';
 
-const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
+const StatsView = ({ data, STATUSES, contratHistory = [], activeSkin, setSelectedFeedback, setSelectedPomodoroDay }) => {
     // 1. Calculate Stats
     const globalSuccessRate = calculateGlobalSuccessRate(data.history);
     const momentumTrend = calculateMomentumTrend(data.history, 30);
@@ -20,10 +20,16 @@ const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
     const habitStats = getHabitStats(data.history, data.settings.globalParameters || []);
     const activeProjects = (data.projects || []).filter(p => p.status !== 'archived');
 
-    const [selectedFeedback, setSelectedFeedback] = useState(null);
     const [isFeedbackCollapsed, setIsFeedbackCollapsed] = useState(true);
+    const [isPomodoroCollapsed, setIsPomodoroCollapsed] = useState(true);
     const [validationRange, setValidationRange] = useState('mois');
     const [moodRange, setMoodRange] = useState('mois');
+
+    const skinColor = activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber';
+    const skinBorder = activeSkin === 'cyan' ? 'border-ishimura-cyan' : 'border-ishimura-amber';
+    const skinBg = activeSkin === 'cyan' ? 'bg-ishimura-cyan' : 'bg-ishimura-amber';
+    const skinGlow = activeSkin === 'cyan' ? 'glow-cyan' : 'glow-amber';
+    const skinShadow = activeSkin === 'cyan' ? 'shadow-neon-cyan' : 'shadow-neon-amber';
 
     // 0. Calculate Validation History based on Range
     const getDaysCount = () => {
@@ -206,11 +212,11 @@ const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
     };
 
     return (
-        <div className="p-4 md:p-8 space-y-8 animate-in fade-in duration-500">
+        <div className="p-4 lg:p-8 space-y-8 animate-in fade-in duration-500">
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8">
                 <div>
-                    <h3 className="text-2xl font-bold tracking-[0.4em] uppercase text-ishimura-amber glow-amber">ANALYSE_DES_OPÉRATIONS</h3>
+                    <h3 className="text-xl md:text-2xl font-bold tracking-[0.4em] uppercase text-ishimura-amber glow-amber">ANALYSE_DES_OPÉRATIONS</h3>
                     <div className="text-[10px] font-bold opacity-40 tracking-[0.2em] mt-1 uppercase">PROTOCOLE_DE_SURVEILLANCE_DÉPLOYÉ</div>
                 </div>
             </div>
@@ -218,7 +224,7 @@ const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
             {/* Daily Validation Chart */}
             <div className="industrial-border p-4 md:p-8 bg-current/5">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-                    <h4 className="text-sm font-bold tracking-[0.2em] flex items-center gap-2 uppercase">
+                    <h4 className="text-xs md:text-sm font-bold tracking-[0.2em] flex items-center gap-2 uppercase">
                         <Activity size={16} className="text-ishimura-amber" /> HISTORIQUE_DES_VALIDATIONS_JOURNALIÈRES
                     </h4>
                     <div className="flex border border-ishimura-amber/20 bg-ishimura-amber/5">
@@ -238,7 +244,7 @@ const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
                         <div
                             key={i}
                             title={day.date}
-                            className={`${daysCount > 100 ? 'w-3 h-3' : daysCount > 31 ? 'w-6 h-6' : 'w-8 h-8'} rounded-sm ${STATUS_COLORS[day.status]} transition-all hover:scale-110 cursor-help`}
+                            className={`${daysCount > 100 ? 'w-2 h-2 md:w-3 md:h-3' : daysCount > 31 ? 'w-4 h-4 md:w-6 md:h-6' : 'w-6 h-6 md:w-8 md:h-8'} rounded-sm ${STATUS_COLORS[day.status]} transition-all hover:scale-110 cursor-help`}
                         ></div>
                     ))}
                 </div>
@@ -265,7 +271,7 @@ const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
             {/* Psychological State Analysis */}
             <div className="industrial-border p-4 md:p-8 bg-ishimura-cyan/5 border-ishimura-cyan/20">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-                    <h4 className="text-sm font-bold tracking-[0.2em] flex items-center gap-2 uppercase text-ishimura-cyan">
+                    <h4 className="text-xs md:text-sm font-bold tracking-[0.2em] flex items-center gap-2 uppercase text-ishimura-cyan">
                         <Brain size={16} /> ANALYSE_DE_L_ÉTAT_PSYCHOLOGIQUE
                     </h4>
                     <div className="flex border border-ishimura-cyan/20 bg-ishimura-cyan/5">
@@ -281,7 +287,7 @@ const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-12">
                     {/* Distribution Bar */}
                     <div className="space-y-4">
                         <div className="text-[10px] font-bold opacity-40 uppercase tracking-widest">RÉPARTITION_DES_HUMEURS</div>
@@ -323,6 +329,58 @@ const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
                 </div>
             </div>
 
+            {/* Pomodoro Analysis */}
+            <div className="industrial-border p-4 md:p-8 bg-ishimura-amber/5 border-ishimura-amber/20">
+                <button
+                    onClick={() => setIsPomodoroCollapsed(!isPomodoroCollapsed)}
+                    className="flex justify-between items-start w-full text-left"
+                >
+                    <div className="flex flex-col">
+                        <h4 className="text-xs md:text-sm font-bold tracking-[0.2em] flex items-center gap-2 uppercase text-ishimura-amber">
+                            <Zap size={16} /> ANALYSE_POMODORO
+                        </h4>
+                        <div className="text-[8px] font-bold opacity-30 uppercase mt-1 tracking-widest">PROTOCOLE_DE_SUIVI_SESSIONS</div>
+                    </div>
+                    <div className="flex items-center gap-4">
+                        <span className="text-[10px] font-bold px-4 py-2 border border-ishimura-amber/30 bg-ishimura-amber/5 uppercase transition-all hover:bg-ishimura-amber/20 tracking-[0.2em]">
+                            {isPomodoroCollapsed ? 'DÉPLOYER_ANALYSE' : 'RÉTRACTER_ANALYSE'}
+                        </span>
+                        <Zap size={20} className="text-ishimura-amber" />
+                    </div>
+                </button>
+
+                {!isPomodoroCollapsed && (
+                    <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 animate-in slide-in-from-top-2 duration-300">
+                        {Object.entries(data.history)
+                            .filter(([_, day]) => day.pomodoroLogs && day.pomodoroLogs.length > 0)
+                            .sort((a, b) => b[0].localeCompare(a[0]))
+                            .slice(0, 8)
+                            .map(([date, day]) => {
+                                const workSessions = day.pomodoroLogs.filter(l => l.type === 'WORK');
+                                return (
+                                    <button
+                                        key={date}
+                                        onClick={() => setSelectedPomodoroDay({ date, logs: day.pomodoroLogs })}
+                                        className="industrial-border p-4 bg-current/5 hover:bg-current/10 transition-all text-left group"
+                                    >
+                                        <div className="flex justify-between items-center mb-2">
+                                            <span className="text-[10px] font-bold opacity-60 uppercase">{date}</span>
+                                            <Zap size={12} className="text-ishimura-amber opacity-40 group-hover:opacity-100 transition-opacity" />
+                                        </div>
+                                        <div className="text-xl font-bold text-ishimura-amber">{workSessions.length} SESSIONS</div>
+                                        <div className="text-[8px] opacity-40 uppercase mt-1">CLIQUEZ_POUR_DÉTAILS</div>
+                                    </button>
+                                );
+                            })}
+                        {Object.entries(data.history).filter(([_, day]) => day.pomodoroLogs && day.pomodoroLogs.length > 0).length === 0 && (
+                            <div className="col-span-full text-[10px] opacity-20 text-center py-8 tracking-wider uppercase border border-dashed border-current/10">
+                                AUCUNE_DONNÉE_POMODORO_DÉTECTÉE
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
+
             {/* Main Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {/* Global Discipline */}
@@ -332,7 +390,7 @@ const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
                         <Shield size={16} className="text-ishimura-green" />
                     </div>
                     <div className="flex items-baseline gap-2">
-                        <div className="text-6xl font-bold text-ishimura-green glow-green">{globalSuccessRate}%</div>
+                        <div className="text-4xl md:text-6xl font-bold text-ishimura-green glow-green">{globalSuccessRate}%</div>
                         <div className="text-[10px] font-bold opacity-40 uppercase">RÉUSSITE</div>
                     </div>
                     <div className="mt-4 pt-4 border-t border-current/10 flex justify-between items-center">
@@ -361,7 +419,7 @@ const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
                         <Flame size={16} className={dilationRate > 70 ? 'text-ishimura-red animate-pulse' : 'text-ishimura-amber'} />
                     </div>
                     <div className="flex items-baseline gap-2">
-                        <div className={`text-6xl font-bold ${dilationRate > 70 ? 'text-ishimura-red glow-red' : 'text-ishimura-amber'}`}>{dilationRate}%</div>
+                        <div className={`text-4xl md:text-6xl font-bold ${dilationRate > 70 ? 'text-ishimura-red glow-red' : 'text-ishimura-amber'}`}>{dilationRate}%</div>
                     </div>
                     {dilationRate > 70 && (
                         <div className="mt-4 flex items-center gap-2 text-[8px] font-bold text-ishimura-red uppercase animate-flicker">
@@ -377,7 +435,7 @@ const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
                         <div className="text-[10px] font-bold tracking-widest opacity-50 uppercase">POINTS_DE_FOCUS_TOTAL</div>
                         <Brain size={16} className="text-ishimura-cyan" />
                     </div>
-                    <div className="text-6xl font-bold text-ishimura-cyan glow-focus">{focusPoints}</div>
+                    <div className="text-4xl md:text-6xl font-bold text-ishimura-cyan glow-focus">{focusPoints}</div>
                     <div className="mt-4 pt-4 border-t border-current/10 text-[8px] font-bold opacity-40 uppercase">
                         UNITÉS_DE_CONCENTRATION_ACCUMULÉES
                     </div>
@@ -389,7 +447,7 @@ const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
                         <div className="text-[10px] font-bold tracking-widest opacity-50 uppercase">MISSIONS_ACTIVES</div>
                         <Target size={16} className="text-ishimura-amber" />
                     </div>
-                    <div className="text-6xl font-bold text-ishimura-amber">{activeProjects.length}</div>
+                    <div className="text-4xl md:text-6xl font-bold text-ishimura-amber">{activeProjects.length}</div>
                     <div className="mt-4 pt-4 border-t border-current/10 flex flex-col gap-1">
                         {activeProjects.slice(0, 2).map(p => (
                             <div key={p.id} className="flex justify-between items-center text-[8px] font-bold uppercase">
@@ -473,7 +531,7 @@ const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
 
             {/* Contrat History */}
             <div className="industrial-border p-4 md:p-8">
-                <h4 className="text-sm font-bold tracking-[0.2em] mb-6 flex items-center gap-2 uppercase">
+                <h4 className="text-xs md:text-sm font-bold tracking-[0.2em] mb-6 flex items-center gap-2 uppercase">
                     <Shield size={16} /> CONTRATS_TENUS — HISTORIQUE
                 </h4>
                 {contratHistory.length === 0 ? (
@@ -513,30 +571,6 @@ const StatsView = ({ data, STATUSES, contratHistory = [] }) => {
                 )}
             </div>
 
-            {/* Feedback Reader Modal */}
-            {selectedFeedback && (
-                <div className="fixed inset-0 z-[4000] flex items-center justify-center bg-black/95 p-4 backdrop-blur-sm animate-in fade-in duration-300">
-                    <div className="industrial-border p-8 max-w-2xl w-full space-y-6 bg-[var(--theme-bg-card)]">
-                        <div className="flex justify-between items-center border-b border-current/10 pb-4">
-                            <h3 className="text-xl font-bold tracking-widest text-ishimura-amber uppercase">ARCHIVE_D_OPÉRATION : {selectedFeedback.date}</h3>
-                            <button onClick={() => setSelectedFeedback(null)} className="text-current/40 hover:text-current"><XCircle size={20} /></button>
-                        </div>
-                        <div className="bg-black/40 p-6 border border-current/10 max-h-[60vh] overflow-y-auto custom-scrollbar">
-                            <p className="text-sm leading-relaxed whitespace-pre-wrap font-mono uppercase opacity-80">
-                                {selectedFeedback.text}
-                            </p>
-                        </div>
-                        <div className="flex justify-end">
-                            <button
-                                onClick={() => setSelectedFeedback(null)}
-                                className="px-8 py-2 border border-current/40 text-[10px] font-bold hover:bg-current/5 transition-all uppercase"
-                            >
-                                FERMER_TERMINAL
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
         </div>
     );
 };

@@ -15,7 +15,7 @@ const SystemHeader = ({ title, activeSkin, todayData, data }) => {
         todayData.slots.forEach(slot => {
             const slotHour = parseInt(slot.time.split(':')[0]);
             if (slotHour < currentHour && slot.objectives.length === 0) {
-                list.push({ id: 'CRÉNEAU_INCOMPLET', message: `CRÉNEAU_${slot.time}_INCOMPLET` });
+                list.push({ id: `CRÉNEAU_INCOMPLET_${slot.time}`, message: `CRÉNEAU_${slot.time}_INCOMPLET` });
             }
         });
 
@@ -40,7 +40,7 @@ const SystemHeader = ({ title, activeSkin, todayData, data }) => {
 
     return (
         <header className={`h-16 border-b border-current/20 flex items-center justify-between px-4 sticky top-0 z-20 ${skinColor}`} style={{ backgroundColor: 'var(--theme-bg-header)' }}>
-            <div className="flex items-center gap-4 pl-14 lg:pl-0">
+            <div className="flex items-center gap-4 pl-16 lg:pl-0">
                 <div className={`w-1 h-6 ${skinBg} ${skinGlow}`}></div>
                 <h2 className={`text-lg font-bold tracking-[0.3em] uppercase ${skinGlow}`}>{title}</h2>
             </div>

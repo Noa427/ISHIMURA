@@ -56,7 +56,7 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
             {/* Mobile Toggle Button */}
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className={`lg:hidden fixed top-4 left-4 z-[100] p-3 border border-current/20 backdrop-blur-md transition-all duration-300 ${skinColor} ${isOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+                className={`lg:hidden fixed top-0 left-0 h-16 w-16 flex items-center justify-center border-r border-b border-current/20 backdrop-blur-md transition-all duration-300 z-[100] ${skinColor} ${isOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
                 style={{ backgroundColor: 'var(--theme-bg-header)' }}
             >
                 <Menu size={24} />

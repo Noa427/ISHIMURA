@@ -39,7 +39,7 @@ const ProjectEditor = ({
                         <div className={`p-2 border ${skinBorder} ${skinColor} ${skinGlow}`}>
                             <Layers size={20} />
                         </div>
-                        <h3 className={`text-2xl font-bold tracking-[0.3em] ${skinColor} uppercase`}>
+                        <h3 className={`text-lg sm:text-2xl font-bold tracking-[0.3em] ${skinColor} uppercase truncate max-w-[200px] sm:max-w-none`}>
                             [CONFIGURATION_MISSION : {editingProject.name}]
                         </h3>
                     </div>
@@ -71,7 +71,7 @@ const ProjectEditor = ({
 
                         <div>
                             <div className={`text-[10px] font-bold tracking-widest ${skinTextMuted} mb-4 uppercase`}>PRIORITÉ_STRATÉGIQUE</div>
-                            <div className="grid grid-cols-3 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 {importances.map(imp => (
                                     <button
                                         key={imp.id}
@@ -85,7 +85,7 @@ const ProjectEditor = ({
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-8">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                             <div>
                                 <div className={`text-[10px] font-bold tracking-widest ${skinTextMuted} mb-4 uppercase`}>COULEUR_D'IDENTIFICATION</div>
                                 <div className="grid grid-cols-5 gap-2">
@@ -267,7 +267,7 @@ const ProjectEditor = ({
                     </button>
                     <button
                         onClick={() => saveProject(editingProject)}
-                        className={`px-12 py-4 ${activeSkin === 'cyan' ? 'bg-ishimura-cyan' : 'bg-ishimura-amber'} text-black font-bold text-xs tracking-[0.3em] hover:opacity-80 transition-all flex items-center gap-4 ${skinShadow} animate-pulse-slow`}
+                        className={`px-6 sm:px-12 py-3 sm:py-4 ${activeSkin === 'cyan' ? 'bg-ishimura-cyan' : 'bg-ishimura-amber'} text-black font-bold text-[10px] sm:text-xs tracking-[0.3em] hover:opacity-80 transition-all flex items-center gap-4 ${skinShadow} animate-pulse-slow`}
                     >
                         <CheckCircle2 size={20} />
                         SAUVEGARDER_MODIFICATIONS

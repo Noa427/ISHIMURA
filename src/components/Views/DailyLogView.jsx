@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import {
     Plus, Trash2, Activity, Layers, CheckCircle2,
-    Target, Frown, Meh, Smile, Shield, ChevronLeft, ChevronRight, MessageSquare, Lock
+    Target, Frown, Meh, Smile, Shield, ChevronLeft, ChevronRight, MessageSquare, Lock, Edit2
 } from 'lucide-react';
 import { isHabitActive } from '../../utils/calculations';
 
@@ -12,12 +12,14 @@ const DailyLogView = ({
     deleteParameter, setObjectiveStatus, deleteObjective, addObjective,
     addingParamToSlot, setAddingParamToSlot, paramInputText, setParamInputText,
     addParameter, STATUSES, data, currentWeek, totalInstability, updateSlotImportance,
-    stasisFocus, setStasisFocus, isStasisActive, projects, setData
+    stasisFocus, setStasisFocus, isStasisActive, projects, setData,
+    editSlot, updateParameter
 }) => {
     const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
     const [isDeleteSlotModalOpen, setIsDeleteSlotModalOpen] = useState(false);
     const slotToDeleteRef = useRef(null);
     const [selectedSlotForProject, setSelectedSlotForProject] = useState(null);
+    const [editingParameterId, setEditingParameterId] = useState(null);
     const [paramHours, setParamHours] = useState([]);
     const [paramDays, setParamDays] = useState([]);
     const [paramRecurrence, setParamRecurrence] = useState('ALWAYS');
@@ -74,7 +76,17 @@ const DailyLogView = ({
                             {/* Slot header */}
                             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 border-b border-current/10 pb-4 gap-4">
                                 <div className="flex flex-wrap items-center gap-4 sm:gap-8">
-                                    <div className="text-3xl font-bold tracking-tighter italic">{slot.time}</div>
+                                    <div className="flex items-center gap-3">
+                                        <div className="text-3xl font-bold tracking-tighter italic">{slot.time}</div>
+                                        {!isPastDate && (
+                                            <button
+                                                onClick={() => editSlot(slot)}
+                                                className="p-2 text-current/40 hover:text-current transition-all"
+                                            >
+                                                <Edit2 size={14} />
+                                            </button>
+                                        )}
+                                    </div>
                                     {!isPastDate && (
                                         <div className="flex items-center gap-4">
                                             {IMPORTANCES.map(imp => (
@@ -144,15 +156,33 @@ const DailyLogView = ({
                                                                 <span className={`text-sm font-bold tracking-wide ${statusInfo.color} ${statusInfo.glow.split(' ')[0]}`}>{param.text}</span>
                                                             </div>
                                                         </div>
-                                                        {!isPastDate && <button onClick={(e) => { e.stopPropagation(); deleteParameter(param.id); }} className="opacity-0 group-hover:opacity-100 text-ishimura-red/60 hover:text-ishimura-red"><Trash2 size={14} /></button>}
+                                                        <div className="flex items-center gap-2">
+                                                            {!isPastDate && (
+                                                                <button
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        setEditingParameterId(param.id);
+                                                                        setParamInputText(param.text);
+                                                                        setParamHours(param.hours || []);
+                                                                        setParamDays(param.days || []);
+                                                                        setParamRecurrence(param.recurrence || 'ALWAYS');
+                                                                        setAddingParamToSlot(sIdx);
+                                                                    }}
+                                                                    className="opacity-0 group-hover:opacity-100 text-current/40 hover:text-current transition-all"
+                                                                >
+                                                                    <Edit2 size={14} />
+                                                                </button>
+                                                            )}
+                                                            {!isPastDate && <button onClick={(e) => { e.stopPropagation(); deleteParameter(param.id); }} className="opacity-0 group-hover:opacity-100 text-ishimura-red/60 hover:text-ishimura-red"><Trash2 size={14} /></button>}
+                                                        </div>
                                                     </div>
-                                                    <div className="flex flex-wrap gap-1">
+                                                    <div className="flex flex-wrap gap-2 md:gap-1">
                                                         {STATUSES.filter(s => s.id !== 'TODO' && s.id !== 'PROCESS').map(st => (
                                                             <button
                                                                 key={st.id}
                                                                 onClick={() => !isPastDate && updateParameterStatus(sIdx, param.id, st.id)}
                                                                 disabled={isPastDate}
-                                                                className={`flex-1 text-[8px] font-bold py-1 border ${paramStatus === st.id ? `${st.border} ${st.color} bg-current/10` : 'border-current/10 opacity-30 hover:opacity-100'} transition-all ${isPastDate ? 'cursor-default' : ''}`}
+                                                                className={`flex-1 text-[10px] md:text-[8px] font-bold py-2 md:py-1 border ${paramStatus === st.id ? `${st.border} ${st.color} bg-current/10` : 'border-current/10 opacity-30 hover:opacity-100'} transition-all ${isPastDate ? 'cursor-default' : ''}`}
                                                             >
                                                                 {st.label}
                                                             </button>
@@ -163,7 +193,14 @@ const DailyLogView = ({
                                         })}
                                         {/* Add parameter button — locked for past dates */}
                                         {!isPastDate && (
-                                            <button onClick={() => setAddingParamToSlot(sIdx)} className="w-full py-3 border border-dashed border-current/20 text-[10px] font-bold tracking-widest opacity-30 hover:opacity-100 hover:bg-current/5 transition-all">
+                                            <button onClick={() => {
+                                                setEditingParameterId(null);
+                                                setParamInputText('');
+                                                setParamHours([]);
+                                                setParamDays([]);
+                                                setParamRecurrence('ALWAYS');
+                                                setAddingParamToSlot(sIdx);
+                                            }} className="w-full py-3 border border-dashed border-current/20 text-[10px] font-bold tracking-widest opacity-30 hover:opacity-100 hover:bg-current/5 transition-all">
                                                 [+ PARAMÈTRE]
                                             </button>
                                         )}
@@ -206,13 +243,13 @@ const DailyLogView = ({
                                                             <button onClick={() => deleteObjective(sIdx, obj.id)} className="opacity-0 group-hover:opacity-100 text-ishimura-red/60 hover:text-ishimura-red"><Trash2 size={14} /></button>
                                                         )}
                                                     </div>
-                                                    <div className="flex flex-wrap gap-1">
+                                                    <div className="flex flex-wrap gap-2 md:gap-1">
                                                         {STATUSES.map(st => (
                                                             <button
                                                                 key={st.id}
                                                                 onClick={() => !isPastDate && setObjectiveStatus(sIdx, obj.id, st.id)}
                                                                 disabled={isPastDate}
-                                                                className={`flex-1 text-[8px] font-bold py-1 border ${obj.status === st.id ? `${st.border} ${st.color} bg-current/10` : 'border-current/10 opacity-30 hover:opacity-100'} transition-all ${isPastDate ? 'cursor-default' : ''}`}
+                                                                className={`flex-1 text-[10px] md:text-[8px] font-bold py-2 md:py-1 border ${obj.status === st.id ? `${st.border} ${st.color} bg-current/10` : 'border-current/10 opacity-30 hover:opacity-100'} transition-all ${isPastDate ? 'cursor-default' : ''}`}
                                                             >
                                                                 {st.label}
                                                             </button>
@@ -273,7 +310,7 @@ const DailyLogView = ({
             {/* Delete Slot Confirmation Modal */}
             {isDeleteSlotModalOpen && (
                 <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-                    <div className="bg-ishimura-gray/10 border border-current p-8 max-w-md w-full">
+                    <div className="bg-ishimura-gray/10 border border-current p-8 max-w-md w-[95%] md:w-full">
                         <h2 className="text-xl font-bold mb-4 uppercase">CONFIRMATION_DE_SUPPRESSION</h2>
                         <p className="text-sm mb-6">SUPPRIMER_CE_CRÉNEAU_POUR:</p>
 
@@ -339,38 +376,90 @@ const DailyLogView = ({
             )}
 
             {/* Project Steps Modal - Placeholder for now, will be created next */}
-            {
-                isProjectModalOpen && (
-                    <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-                        <div className="bg-ishimura-gray/10 border border-current p-8 max-w-2xl w-full">
-                            <h2 className="text-xl font-bold mb-4">SÉLECTIONNER_ÉTAPES_PROJET</h2>
-                            <div className="max-h-[60vh] overflow-y-auto space-y-4 mb-6">
-                                {projects.filter(p => p.status === 'active').map(project => (
-                                    <div key={project.id} className="space-y-2">
-                                        <div className="text-[10px] font-bold opacity-50" style={{ color: project.color }}>{project.name}</div>
-                                        {[...(project.mainObjectives || []), ...(project.primarySteps || []), ...(project.secondarySteps || [])]
-                                            .filter(s => s.status !== 'done' && s.status !== 'DONE')
-                                            .map(step => (
-                                                <button
-                                                    key={step.id}
-                                                    onClick={() => {
-                                                        addObjective(selectedSlotForProject, step.text, project.importance, 'project');
-                                                        setIsProjectModalOpen(false);
-                                                    }}
-                                                    className="w-full text-left p-3 border border-current/20 hover:bg-current/10 text-xs flex justify-between items-center"
-                                                >
-                                                    <span>{step.text}</span>
-                                                    <span className="text-[8px] opacity-40">{project.importance}</span>
-                                                </button>
-                                            ))}
-                                    </div>
-                                ))}
+            {/* Project Steps Modal - Redesigned */}
+            {isProjectModalOpen && (() => {
+                const activeSkin = data?.settings?.activeSkin || 'cyan';
+                const skinColor = activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber';
+                const skinBorder = activeSkin === 'cyan' ? 'border-ishimura-cyan' : 'border-ishimura-amber';
+                const skinBg = activeSkin === 'cyan' ? 'bg-ishimura-cyan' : 'bg-ishimura-amber';
+                const skinGlow = activeSkin === 'cyan' ? 'glow-cyan' : 'glow-amber';
+                const skinShadow = activeSkin === 'cyan' ? 'shadow-neon-cyan' : 'shadow-neon-amber';
+                const skinBgMuted = activeSkin === 'cyan' ? 'bg-ishimura-cyan/10' : 'bg-ishimura-amber/10';
+                const skinBorderMuted = activeSkin === 'cyan' ? 'border-ishimura-cyan/20' : 'border-ishimura-amber/20';
+
+                return (
+                    <div className="fixed inset-0 z-[2000] flex items-center justify-center backdrop-blur-xl p-4 animate-in fade-in duration-500" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
+                        <div className={`industrial-border ${skinBorderMuted} p-6 max-w-2xl w-[95%] md:w-full max-h-[90vh] overflow-y-auto space-y-6 relative shadow-[0_0_50px_rgba(0,255,255,0.1)] custom-scrollbar`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
+                            {/* Header */}
+                            <div className={`flex items-center gap-3 border-b ${skinBorderMuted} pb-4`}>
+                                <div className={`p-2 border ${skinBorder} ${skinBgMuted} ${skinShadow}`}>
+                                    <Layers size={18} className={skinColor} />
+                                </div>
+                                <div>
+                                    <h2 className={`text-lg font-bold tracking-[0.3em] ${skinColor} uppercase ${skinGlow}`}>SÉLECTIONNER_ÉTAPES_PROJET</h2>
+                                    <div className="text-[7px] opacity-40 tracking-[0.1em] mt-0.5 uppercase">SÉLECTION_D_OBJECTIFS_OPÉRATIONNELS</div>
+                                </div>
                             </div>
-                            <button onClick={() => setIsProjectModalOpen(false)} className="w-full py-2 border border-current/40 text-[10px] font-bold">ANNULER</button>
+
+                            <div className="space-y-8 mb-6">
+                                {projects.filter(p => p.status === 'active').map(project => {
+                                    const steps = [...(project.mainObjectives || []), ...(project.primarySteps || []), ...(project.secondarySteps || [])]
+                                        .filter(s => s.status !== 'done' && s.status !== 'DONE');
+
+                                    if (steps.length === 0) return null;
+
+                                    return (
+                                        <div key={project.id} className="space-y-3">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-1 h-4" style={{ backgroundColor: project.color }}></div>
+                                                <div className="text-[10px] font-bold tracking-[0.2em] uppercase opacity-60" style={{ color: project.color }}>
+                                                    {project.name}
+                                                </div>
+                                            </div>
+                                            <div className="grid grid-cols-1 gap-2">
+                                                {steps.map(step => (
+                                                    <button
+                                                        key={step.id}
+                                                        onClick={() => {
+                                                            addObjective(selectedSlotForProject, step.text, project.importance, 'project');
+                                                            setIsProjectModalOpen(false);
+                                                        }}
+                                                        className="group w-full text-left p-4 border border-current/10 hover:border-current/30 hover:bg-current/5 transition-all flex justify-between items-center relative overflow-hidden"
+                                                        style={{ backgroundColor: 'var(--theme-bg-input)' }}
+                                                    >
+                                                        <div className="flex items-center gap-4">
+                                                            <div className="w-2 h-2 rounded-full border border-current/30 group-hover:border-current transition-colors" style={{ borderColor: project.color }}></div>
+                                                            <span className="text-xs font-bold tracking-wide opacity-80 group-hover:opacity-100 transition-opacity">{step.text}</span>
+                                                        </div>
+                                                        <div className="flex items-center gap-3">
+                                                            <span className="text-[8px] font-bold opacity-30 tracking-widest uppercase group-hover:opacity-60">{project.importance}</span>
+                                                            <Plus size={14} className="opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0" />
+                                                        </div>
+                                                        {/* Left accent line */}
+                                                        <div className="absolute left-0 top-0 bottom-0 w-0.5 opacity-0 group-hover:opacity-100 transition-opacity" style={{ backgroundColor: project.color }}></div>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+
+                            <div className={`flex justify-end pt-6 border-t ${skinBorderMuted}`}>
+                                <button
+                                    onClick={() => setIsProjectModalOpen(false)}
+                                    className="px-8 py-3 border border-ishimura-red/30 text-ishimura-red/60 hover:text-ishimura-red hover:bg-ishimura-red/10 text-[9px] font-bold tracking-[0.2em] transition-all uppercase"
+                                >
+                                    ANNULER
+                                </button>
+                            </div>
+
+                            {/* Scanline effect */}
+                            <div className="absolute inset-0 pointer-events-none opacity-[0.02] scanline-move"></div>
                         </div>
                     </div>
-                )
-            }
+                );
+            })()}
             {/* Parameter Modal */}
             {
                 addingParamToSlot !== null && (() => {
@@ -389,7 +478,7 @@ const DailyLogView = ({
 
                     return (
                         <div className="fixed inset-0 z-[2000] flex items-center justify-center backdrop-blur-xl p-4 animate-in fade-in duration-500" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
-                            <div className={`industrial-border ${skinBorderMuted} p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto space-y-6 relative shadow-[0_0_50px_rgba(0,255,255,0.1)] custom-scrollbar`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
+                            <div className={`industrial-border ${skinBorderMuted} p-6 max-w-2xl w-[95%] md:w-full max-h-[90vh] overflow-y-auto space-y-6 relative shadow-[0_0_50px_rgba(0,255,255,0.1)] custom-scrollbar`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
                                 {/* Background decoration */}
                                 <div className={`absolute top-0 right-0 w-48 h-48 ${activeSkin === 'cyan' ? 'bg-ishimura-cyan/5' : 'bg-ishimura-amber/5'} rounded-full blur-3xl -mr-24 -mt-24 pointer-events-none`}></div>
 
@@ -398,8 +487,12 @@ const DailyLogView = ({
                                         <Activity size={18} className={skinColor} />
                                     </div>
                                     <div>
-                                        <h2 className={`text-lg font-bold tracking-[0.3em] ${skinColor} uppercase ${skinGlow}`}>CONFIGURER_INDICATEUR</h2>
-                                        <div className="text-[7px] opacity-40 tracking-[0.1em] mt-0.5 uppercase">INITIALISATION_PROTOCOLE</div>
+                                        <h2 className={`text-lg font-bold tracking-[0.3em] ${skinColor} uppercase ${skinGlow}`}>
+                                            {editingParameterId ? 'MODIFIER_INDICATEUR' : 'CONFIGURER_INDICATEUR'}
+                                        </h2>
+                                        <div className="text-[7px] opacity-40 tracking-[0.1em] mt-0.5 uppercase italic">
+                                            {editingParameterId ? 'ATTENTION : TOUTE_MODIFICATION_EST_GLOBALE_ET_AFFECTERA_TOUS_LES_CRÉNEAUX_ACTIFS.' : 'INITIALISATION_PROTOCOLE'}
+                                        </div>
                                     </div>
                                 </div>
 
@@ -502,15 +595,28 @@ const DailyLogView = ({
 
                                 <div className={`flex justify-between items-center pt-6 border-t ${skinBorderMuted}`}>
                                     <button
-                                        onClick={() => setAddingParamToSlot(null)}
+                                        onClick={() => {
+                                            setAddingParamToSlot(null);
+                                            setEditingParameterId(null);
+                                        }}
                                         className="px-6 py-3 border border-ishimura-red/30 text-ishimura-red/60 hover:text-ishimura-red hover:bg-ishimura-red/10 text-[9px] font-bold tracking-[0.2em] transition-all uppercase"
                                     >
                                         ANNULER
                                     </button>
                                     <button
                                         onClick={() => {
-                                            addParameter(addingParamToSlot, paramInputText, 'ALWAYS', paramHours, paramDays, paramRecurrence);
+                                            if (editingParameterId) {
+                                                updateParameter(editingParameterId, {
+                                                    text: paramInputText.toUpperCase(),
+                                                    hours: paramHours,
+                                                    days: paramDays,
+                                                    recurrence: paramRecurrence
+                                                });
+                                            } else {
+                                                addParameter(addingParamToSlot, paramInputText, 'ALWAYS', paramHours, paramDays, paramRecurrence);
+                                            }
                                             setAddingParamToSlot(null);
+                                            setEditingParameterId(null);
                                             setParamInputText('');
                                             setParamHours([]);
                                             setParamDays([]);
@@ -518,7 +624,7 @@ const DailyLogView = ({
                                         }}
                                         className={`px-8 py-3 ${skinBg} text-black font-bold text-[9px] tracking-[0.2em] hover:opacity-80 transition-all ${skinShadow} uppercase flex items-center gap-2`}
                                     >
-                                        <CheckCircle2 size={14} /> ENREGISTRER
+                                        <CheckCircle2 size={14} /> {editingParameterId ? 'METTRE_À_JOUR' : 'ENREGISTRER'}
                                     </button>
                                 </div>
 

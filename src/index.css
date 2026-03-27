@@ -8,7 +8,7 @@
   --theme-bg: #000000;
   --theme-bg-sidebar: #000000;
   --theme-bg-header: #000000;
-  --theme-bg-modal: rgba(0, 0, 0, 0.95);
+  --theme-bg-modal: rgba(0, 0, 0, 0.7);
   --theme-bg-card: rgba(20, 20, 20, 0.4);
   --theme-bg-input: #000000;
   --theme-bg-secondary: rgba(20, 20, 20, 0.4);
@@ -34,7 +34,7 @@ html.theme-brennan {
   --theme-bg: #f5f2eb;
   --theme-bg-sidebar: #e8e4d8;
   --theme-bg-header: #e8e4d8;
-  --theme-bg-modal: rgba(245, 242, 235, 0.98);
+  --theme-bg-modal: rgba(245, 242, 235, 0.7);
   --theme-bg-card: #ffffff;
   --theme-bg-input: #ffffff;
   --theme-bg-secondary: #e8e4d8;

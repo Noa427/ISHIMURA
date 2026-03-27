@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Target, Zap, Shield, Brain, Construction, Flame, Orbit, Satellite, Biohazard, Diamond } from 'lucide-react';
+import { Target, Zap, Shield, Brain, Construction, Flame, Orbit, Satellite, Biohazard, Diamond, XCircle, Clock, Coffee, AlertTriangle } from 'lucide-react';
 
 // --- COMPONENTS ---
 import Sidebar from './components/Sidebar';
@@ -35,7 +35,7 @@ const STATUSES = [
     { id: 'ÉCHEC', label: 'ÉCHEC', color: 'text-ishimura-red', glow: 'glow-red shadow-neon-red', border: 'border-ishimura-red/50', weight: -0.5, marker: 15 },
 ];
 
-const DEFAULT_SLOTS = ["09:00", "12:00", "17:00", "22:00"];
+
 
 
 const App = () => {
@@ -52,6 +52,7 @@ const App = () => {
     const [glitchIntensity, setGlitchIntensity] = useState(0);
     const [isCreatingProject, setIsCreatingProject] = useState(false);
     const [editingProject, setEditingProject] = useState(null);
+    const [editingSlot, setEditingSlot] = useState(null);
     const [trackingProject, setTrackingProject] = useState(null);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [projectToDelete, setProjectToDelete] = useState(null);
@@ -64,11 +65,13 @@ const App = () => {
     const [isPactReviewOpen, setIsPactReviewOpen] = useState(false);
     const [fromJournal, setFromJournal] = useState(false);
     const [pendingFeedbacks, setPendingFeedbacks] = useState([]);
+    const [selectedFeedback, setSelectedFeedback] = useState(null);
+    const [selectedPomodoroDay, setSelectedPomodoroDay] = useState(null);
+    const [isForceValidateModalOpen, setIsForceValidateModalOpen] = useState(false);
+    const [pendingValidateDate, setPendingValidateDate] = useState(null);
 
 
-    useEffect(() => {
-        setParamInputText('');
-    }, [addingParamToSlot]);
+
 
     const [data, setData] = useState(() => {
         const saved = localStorage.getItem('ishimura_v2_data');
@@ -338,7 +341,9 @@ const App = () => {
             const slotHour = typeof slot.time === 'number' ? slot.time : parseInt(slot.time.split(':')[0]);
             // If slot has conditions, check them. If not (legacy), keep it.
             if (slot.days || slot.recurrence) {
-                return isHabitActive(slot, date, slotHour);
+                const isActive = isHabitActive(slot, date, slotHour);
+                if (!isActive) console.log(`  -> Slot ${slot.time} filtré pour le ${date}`);
+                return isActive;
             }
             return true;
         });
@@ -366,6 +371,7 @@ const App = () => {
             time: typeof s === 'string' ? s : s.time,
             days: s.days,
             recurrence: s.recurrence,
+            date: s.date || dateKey, // Use s.date if available, otherwise fallback to dateKey
             objectives: [],
             parameterStatuses: {},
             mood: 'neutral'
@@ -391,17 +397,26 @@ const App = () => {
         }));
     };
 
-    const addSlot = () => setIsModalOpen(true);
-    const handleConfirmSlot = (slotData) => {
+    const addSlot = () => {
+        setEditingSlot(null);
+        setIsModalOpen(true);
+    };
+
+    const editSlot = (slot) => {
+        setEditingSlot(slot);
+        setIsModalOpen(true);
+    };
+
+    const handleConfirmSlot = (slotData, scope = 'GLOBAL') => {
         const { time, days, recurrence } = slotData;
         if (!time) return;
 
-        if (todayData.slots.some(s => s.time === time)) {
+        if (!editingSlot && todayData.slots.some(s => s.time === time)) {
             setAlertConfig({ isOpen: true, title: "ERREUR_DE_SYNCHRONISATION", message: `LE_CRÉNEAU_${time}_EXISTE_DÉJÀ_DANS_LE_LOG_ACTUEL.` });
             return;
         }
 
-        const newSlot = {
+        const newSlot = editingSlot ? { ...editingSlot, time, days, recurrence } : {
             time,
             days,
             recurrence,
@@ -414,38 +429,61 @@ const App = () => {
 
         setData(prev => {
             const updatedSettings = { ...prev.settings };
-
-            // 1. Add to defaultSlots if it has recurrence
-            if (recurrence && recurrence !== 'NONE') {
-                const alreadyInDefault = updatedSettings.defaultSlots.some(s => s.time === time);
-                if (!alreadyInDefault) {
-                    updatedSettings.defaultSlots = [...updatedSettings.defaultSlots, {
-                        time, days, recurrence, date: dateKey
-                    }].sort((a, b) => a.time.localeCompare(b.time));
-                }
-            }
-
-            // 2. Propagate to existing history
             const updatedHistory = { ...prev.history };
-            Object.keys(updatedHistory).forEach(date => {
-                // Only propagate to current or future dates
-                if (new Date(date) >= new Date(dateKey)) {
-                    const slotHour = parseInt(time.split(':')[0]);
-                    if (isHabitActive(newSlot, date, slotHour)) {
-                        const dayData = updatedHistory[date];
-                        if (!dayData.slots.some(s => s.time === time)) {
-                            const daySlots = injectHabits(date, [...dayData.slots, newSlot]).sort((a, b) => a.time.localeCompare(b.time));
-                            updatedHistory[date] = { ...dayData, slots: daySlots };
+
+            if (scope === 'GLOBAL') {
+                // 1. Update/Add to defaultSlots
+                if (recurrence && recurrence !== 'NONE') {
+                    if (editingSlot) {
+                        updatedSettings.defaultSlots = updatedSettings.defaultSlots.map(s =>
+                            s.time === editingSlot.time ? { ...s, time, days, recurrence } : s
+                        ).sort((a, b) => a.time.localeCompare(b.time));
+                    } else {
+                        const alreadyInDefault = updatedSettings.defaultSlots.some(s => s.time === time);
+                        if (!alreadyInDefault) {
+                            updatedSettings.defaultSlots = [...updatedSettings.defaultSlots, {
+                                time, days, recurrence, date: dateKey
+                            }].sort((a, b) => a.time.localeCompare(b.time));
                         }
                     }
+                } else if (editingSlot) {
+                    updatedSettings.defaultSlots = updatedSettings.defaultSlots.filter(s => s.time !== editingSlot.time);
                 }
-            });
 
-            // 3. Update current day specifically (already handled by history loop, but let's be safe)
-            const currentDayData = updatedHistory[dateKey] || todayData;
-            if (!currentDayData.slots.some(s => s.time === time)) {
-                const currentDaySlots = injectHabits(dateKey, [...currentDayData.slots, newSlot]).sort((a, b) => a.time.localeCompare(b.time));
-                updatedHistory[dateKey] = { ...currentDayData, slots: currentDaySlots };
+                // 2. Propagate to all future dates
+                Object.keys(updatedHistory).forEach(date => {
+                    if (date >= dateKey) {
+                        const dayData = updatedHistory[date];
+                        if (editingSlot) {
+                            updatedHistory[date] = {
+                                ...dayData,
+                                slots: dayData.slots.map(s =>
+                                    s.time === editingSlot.time ? { ...s, time, days, recurrence } : s
+                                ).sort((a, b) => a.time.localeCompare(b.time))
+                            };
+                        } else {
+                            const slotHour = parseInt(time.split(':')[0]);
+                            if (isHabitActive(newSlot, date, slotHour)) {
+                                if (!dayData.slots.some(s => s.time === time)) {
+                                    const daySlots = injectHabits(date, [...dayData.slots, newSlot]).sort((a, b) => a.time.localeCompare(b.time));
+                                    updatedHistory[date] = { ...dayData, slots: daySlots };
+                                }
+                            }
+                        }
+                    }
+                });
+            } else {
+                // LOCAL SCOPE: Only update current day
+                const currentDayData = updatedHistory[dateKey] || todayData;
+                if (editingSlot) {
+                    const currentDaySlots = currentDayData.slots.map(s =>
+                        s.time === editingSlot.time ? { ...s, time, days, recurrence } : s
+                    ).sort((a, b) => a.time.localeCompare(b.time));
+                    updatedHistory[dateKey] = { ...currentDayData, slots: currentDaySlots };
+                } else {
+                    const currentDaySlots = injectHabits(dateKey, [...currentDayData.slots, newSlot]).sort((a, b) => a.time.localeCompare(b.time));
+                    updatedHistory[dateKey] = { ...currentDayData, slots: currentDaySlots };
+                }
             }
 
             return {
@@ -456,6 +494,7 @@ const App = () => {
         });
 
         setIsModalOpen(false);
+        setEditingSlot(null);
     };
 
     const addObjective = (slotIdx, text, importance = 'STANDARD', type = 'manual') => {
@@ -693,6 +732,20 @@ const App = () => {
         updateTodayData({ ...todayData, slots: newSlots });
     };
 
+    const addPomodoroLog = (log) => {
+        setData(prev => {
+            const dayData = prev.history[dateKey] || todayData;
+            const updatedHistory = {
+                ...prev.history,
+                [dateKey]: {
+                    ...dayData,
+                    pomodoroLogs: [...(dayData.pomodoroLogs || []), { ...log, timestamp: new Date().toISOString() }]
+                }
+            };
+            return { ...prev, history: updatedHistory };
+        });
+    };
+
 
     const closeDayManually = () => {
         const allStatuses = [];
@@ -729,10 +782,24 @@ const App = () => {
 
     const validateDay = (date) => {
         console.log(`[VALIDATE_DAY] Validating day ${date}`);
-        const dayData = data.history[date];
+        let dayData = data.history[date];
+
+        // If day is not in history, initialize it from todayData fallback
         if (!dayData) {
-            console.log('-> No data for this date');
-            return;
+            console.log('-> Day not in history, initializing...');
+            dayData = {
+                slots: injectHabits(date, data.settings.defaultSlots.map(s => ({
+                    time: typeof s === 'string' ? s : s.time,
+                    days: s.days,
+                    recurrence: s.recurrence,
+                    date: s.date || date,
+                    objectives: [],
+                    parameterStatuses: {},
+                    mood: 'neutral'
+                }))),
+                writtenLog: '',
+                validated: false
+            };
         }
 
         const allStatuses = [];
@@ -758,7 +825,8 @@ const App = () => {
 
         const hasActive = allStatuses.some(status => status === 'TODO' || status === 'PROCESS');
         if (hasActive) {
-            setAlertConfig({ isOpen: true, title: "SYNCHRONISATION_INTERROMPUE", message: "LOG_INCOMPLET : DES_OBJECTIFS_OU_PARAMÈTRES_SONT_ENRIG_ACTIFS" });
+            setPendingValidateDate(date);
+            setIsForceValidateModalOpen(true);
             return;
         }
 
@@ -809,6 +877,58 @@ const App = () => {
             ? `AMÉLIORATION_SYSTÈME : ${nodesToAdd} POINTS_ACQUIS. MOMENTUM_FOCUS: ${newStreak}`
             : "LOG_TERMINÉ : RÉCUPÉRATION_DE_DONNÉES_PARTIELLE (ÉCHECS_DÉTECTÉS). MOMENTUM_RÉINITIALISÉ.";
         setAlertConfig({ isOpen: true, title, message });
+    };
+
+    const confirmForceValidate = () => {
+        if (!pendingValidateDate) return;
+
+        setData(prev => {
+            const dayData = prev.history[pendingValidateDate] || {
+                slots: injectHabits(pendingValidateDate, prev.settings.defaultSlots.map(s => ({
+                    time: typeof s === 'string' ? s : s.time,
+                    days: s.days,
+                    recurrence: s.recurrence,
+                    date: s.date || pendingValidateDate,
+                    objectives: [],
+                    parameterStatuses: {},
+                    mood: 'neutral'
+                }))),
+                writtenLog: '',
+                validated: false
+            };
+
+            const updatedSlots = dayData.slots.map(slot => {
+                const updatedObjectives = (slot.objectives || []).map(obj => {
+                    if (obj.status === 'TODO' || obj.status === 'PROCESS') {
+                        return { ...obj, status: 'ÉCHEC' };
+                    }
+                    return obj;
+                });
+
+                const updatedParams = { ...(slot.parameterStatuses || {}) };
+                (prev.settings.globalParameters || []).forEach(p => {
+                    const slotHour = parseInt(slot.time.split(':')[0]);
+                    if (isHabitActive(p, pendingValidateDate, slotHour)) {
+                        if (!updatedParams[p.id] || updatedParams[p.id] === 'TODO' || updatedParams[p.id] === 'PROCESS') {
+                            updatedParams[p.id] = 'ÉCHEC';
+                        }
+                    }
+                });
+
+                return { ...slot, objectives: updatedObjectives, parameterStatuses: updatedParams };
+            });
+
+            return {
+                ...prev,
+                history: {
+                    ...prev.history,
+                    [pendingValidateDate]: { ...dayData, slots: updatedSlots }
+                }
+            };
+        });
+
+        setIsForceValidateModalOpen(false);
+        setTimeout(() => validateDay(pendingValidateDate), 100);
     };
 
     const closeLog = () => validateDay(dateKey);
@@ -909,118 +1029,22 @@ const App = () => {
         { id: 'CONVERGENCE', label: 'CONVERGENCE_CONVERGENCE', impact: 3 },
     ];
 
-    const injectFakeData = useCallback(() => {
-        const history = {};
-        const habits = data.settings.globalParameters || [];
 
-        const startDate = new Date('2025-12-01T00:00:00');
-        const endDate = new Date('2026-03-26T23:59:59');
-
-        const objectivesPool = [
-            "MAINTENANCE_RÉACTEUR", "CALIBRAGE_ADS", "NETTOYAGE_HYDROPHONIQUE",
-            "SURVEILLANCE_PONT", "RÉPARATION_COQUE", "SCAN_RADAR",
-            "INVENTAIRE_MÉDICAL", "OPTIMISATION_O2", "RECHARGE_BATTERIES",
-            "PURGE_SYSTÈME_EAU", "VÉRIFICATION_SAS", "TEST_COMMUNICATIONS"
-        ];
-
-        const logsPool = {
-            PERFECT: "SYSTÈMES_NOMINAUX. AUCUNE_ANOMALIE_DÉTECTÉE. TOUS_LES_PROTOCOLES_RESPECTÉS.",
-            PARTIAL: "DÉFAILLANCE_MINEURE_DES_SYSTÈMES. PROTOCOLE_DE_RÉCUPÉRATION_ENGAGÉ. DONNÉES_PARTIELLES.",
-            CRITICAL: "ALERTE_CONVERGENCE. PERTE_DE_DONNÉES_DÉTECTÉE. INTÉGRITÉ_DU_VAISSEAU_COMPROMISE."
-        };
-
-        const feedbackPool = [
-            "Fatigue excessive due à la stase prolongée.",
-            "Interférence du Signal détectée dans le secteur 4.",
-            "Manque de ressources pour compléter la maintenance.",
-            "Dysfonctionnement mineur de l'IA de bord.",
-            "Besoin de recalibrage des senseurs thermiques."
-        ];
-
-        let current = new Date(startDate);
-        while (current <= endDate) {
-            const key = formatDate(current);
-            const slots = DEFAULT_SLOTS.map(time => {
-                const slotHour = parseInt(time.split(':')[0]);
-                const parameterStatuses = {};
-                habits.forEach(h => {
-                    if (isHabitActive(h, key, slotHour)) {
-                        parameterStatuses[h.id] = Math.random() > 0.4 ? 'STABLE' : (Math.random() > 0.6 ? 'BOF' : 'ÉCHEC');
-                    }
-                });
-
-                const numObjs = 1 + Math.floor(Math.random() * 3);
-                const objectives = Array.from({ length: numObjs }).map(() => ({
-                    id: Math.random(),
-                    text: objectivesPool[Math.floor(Math.random() * objectivesPool.length)],
-                    status: Math.random() > 0.3 ? 'STABLE' : (Math.random() > 0.7 ? 'BOF' : 'ÉCHEC')
-                }));
-
-                return {
-                    time,
-                    mood: ['happy', 'neutral', 'sad'][Math.floor(Math.random() * 3)],
-                    objectives,
-                    parameterStatuses
-                };
-            });
-
-            const allStatuses = slots.flatMap(s => [
-                ...s.objectives.map(o => o.status),
-                ...Object.values(s.parameterStatuses)
-            ]);
-            const isPerfect = allStatuses.every(s => s === 'STABLE') && allStatuses.length > 0;
-            const hasCritical = allStatuses.some(s => s === 'ÉCHEC');
-
-            history[key] = {
-                slots,
-                writtenLog: isPerfect ? logsPool.PERFECT : (hasCritical ? logsPool.CRITICAL : logsPool.PARTIAL),
-                validated: true,
-                feedback: isPerfect ? null : {
-                    required: true,
-                    text: feedbackPool[Math.floor(Math.random() * feedbackPool.length)],
-                    filledAt: new Date(current).toISOString(),
-                    auto: Math.random() > 0.5
-                }
-            };
-
-            current.setDate(current.getDate() + 1);
-        }
-        return history;
-    }, [data.settings.globalParameters]);
 
     useEffect(() => {
-        const hasReset = localStorage.getItem('ishimura_data_reset_v10');
-        if (!hasReset) {
-            console.log("--- RÉINITIALISATION_TOTALE_V10_DÉMARRÉE ---");
-
-            const defaultParams = [
-                { id: 1, text: "SANTÉ_PHYSIQUE", scope: 'ALWAYS', hours: [], days: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'], recurrence: 'ALWAYS' },
-                { id: 2, text: "STABILITÉ_MENTALE", scope: 'ALWAYS', hours: [], days: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'], recurrence: 'ALWAYS' },
-                { id: 3, text: "RÉSERVES_O2", scope: 'ALWAYS', hours: [], days: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'], recurrence: 'ALWAYS' }
-            ];
-
-            setData(prev => {
-                const freshSettings = {
-                    ...prev.settings,
-                    globalParameters: defaultParams
-                };
-
-                const history = injectFakeData();
-
-                return {
-                    ...prev,
-                    settings: freshSettings,
-                    history: history,
-                    projects: [],
-                    weeklyPact: null,
-                    pactHistory: []
-                };
-            });
-
-            localStorage.setItem('ishimura_data_reset_v10', 'true');
-            console.log("--- RÉINITIALISATION_TOTALE_V10_TERMINÉE ---");
+        const hasCleaned = localStorage.getItem('ishimura_fake_data_cleaned_v1');
+        if (!hasCleaned) {
+            console.log("--- NETTOYAGE_DES_DONNÉES_DE_DÉMONSTRATION ---");
+            setData(prev => ({
+                ...prev,
+                history: {},
+                projects: [],
+                weeklyPact: null,
+                pactHistory: []
+            }));
+            localStorage.setItem('ishimura_fake_data_cleaned_v1', 'true');
         }
-    }, [injectFakeData]);
+    }, []);
 
     useEffect(() => {
         const hasMigratedV10 = localStorage.getItem('ishimura_data_migrated_v10');
@@ -1081,15 +1105,16 @@ const App = () => {
                     setObjectiveStatus={setObjectiveStatus}
                     updateParameterStatus={updateParameterStatus}
                     STATUSES={STATUSES}
+                    addPomodoroLog={addPomodoroLog}
                 />
             );
             case 'journee': return (
                 <DailyLogView
                     dateKey={dateKey} isPastDate={(new Date(dateKey) < new Date(formatDate(new Date()))) || fromJournal} currentDate={currentDate} setCurrentDate={setCurrentDate}
-                    todayData={todayData} updateTodayData={updateTodayData} addSlot={addSlot} closeLog={closeLog} closeDayManually={closeDayManually}
+                    todayData={todayData} updateTodayData={updateTodayData} addSlot={addSlot} editSlot={editSlot} closeLog={closeLog} closeDayManually={closeDayManually}
                     canCloseDay={new Date() >= new Date(currentDate.setHours(parseInt(todayData.slots[todayData.slots.length - 1]?.time || "00"), 0, 0, 0))}
                     lastSlotTime={todayData.slots[todayData.slots.length - 1]?.time} updateMood={updateMood} updateParameterStatus={updateParameterStatus}
-                    deleteParameter={deleteParameter} setObjectiveStatus={setObjectiveStatus} deleteObjective={deleteObjective} addObjective={addObjective}
+                    deleteParameter={deleteParameter} updateParameter={updateParameter} setObjectiveStatus={setObjectiveStatus} deleteObjective={deleteObjective} addObjective={addObjective}
                     addingParamToSlot={addingParamToSlot} setAddingParamToSlot={setAddingParamToSlot} paramInputText={paramInputText} setParamInputText={setParamInputText}
                     addParameter={addParameter} STATUSES={STATUSES} data={data} currentWeek={getWeekNumber(currentDate)} totalInstability={totalInstability}
                     updateSlotImportance={updateSlotImportance} stasisFocus={stasisFocus} setStasisFocus={setStasisFocus} isStasisActive={isStasisActive}
@@ -1133,7 +1158,7 @@ const App = () => {
             }
             case 'calendrier': return <CalendarView currentDate={currentDate} setCurrentDate={setCurrentDate} data={data} formatDate={formatDate} setActivePage={(page) => { setActivePage(page); setFromJournal(false); }} />;
             case 'journal': return <JournalView data={data} logView={logView} setLogView={setLogView} setActivePage={(page) => { setActivePage(page); setFromJournal(page === 'journee'); }} setCurrentDate={setCurrentDate} />;
-            case 'stats': return <StatsView data={data} statsView={statsView} setStatsView={setStatsView} STATUSES={STATUSES} pactHistory={data.pactHistory || []} />;
+            case 'stats': return <StatsView data={data} statsView={statsView} setStatsView={setStatsView} STATUSES={STATUSES} pactHistory={data.pactHistory || []} activeSkin={data.settings.activeSkin} setSelectedFeedback={setSelectedFeedback} setSelectedPomodoroDay={setSelectedPomodoroDay} />;
 
             case 'preferences': return <PreferencesView settings={data.settings} updateSettings={updateSettings} />;
             default: return null;
@@ -1174,8 +1199,16 @@ const App = () => {
                     activeSkin={data.settings.activeSkin}
                 />
             )}
-            <SlotModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onConfirm={handleConfirmSlot} activeSkin={data.settings.activeSkin} />
+            <SlotModal isOpen={isModalOpen} onClose={() => { setIsModalOpen(false); setEditingSlot(null); }} onConfirm={handleConfirmSlot} activeSkin={data.settings.activeSkin} editingSlot={editingSlot} />
             <ConfirmModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={confirmDeleteProject} title="ALERTE_DE_TERMINATION" message="ÊTES-VOUS_SÛR_DE_VOULOIR_SUPPRIMER_CE_PROJET ? CETTE_ACTION_EST_IRRÉVERSIBLE." activeSkin={data.settings.activeSkin} />
+            <ConfirmModal
+                isOpen={isForceValidateModalOpen}
+                onClose={() => setIsForceValidateModalOpen(false)}
+                onConfirm={confirmForceValidate}
+                title="SYNCHRONISATION_FORCÉE"
+                message="LOG_INCOMPLET : CERTAINS_OBJECTIFS_OU_INDICATEURS_SONT_ENCORE_ACTIFS. VOULEZ-VOUS_LES_MARQUER_COMME_ÉCHEC_ET_VALIDER_LA_JOURNÉE ?"
+                activeSkin={data.settings.activeSkin}
+            />
             <AlertModal isOpen={alertConfig.isOpen} onClose={() => setAlertConfig({ ...alertConfig, isOpen: false })} title={alertConfig.title} message={alertConfig.message} activeSkin={data.settings.activeSkin} />
             <PactReviewModal isOpen={isPactReviewOpen} onClose={() => setIsPactReviewOpen(false)} onSubmit={handleSubmitPactReview} activeSkin={data.settings.activeSkin} />
             <FeedbackModal
@@ -1198,6 +1231,144 @@ const App = () => {
                             placeholder="ENTRER_COMMANDE (+TÂCHE...)"
                             className="w-full bg-transparent border-b-2 border-ishimura-amber text-4xl font-bold text-ishimura-amber focus:outline-none kinesis-text text-center placeholder:opacity-10"
                         />
+                    </div>
+                </div>
+            )}
+
+            {/* --- STATS VIEW MODALS (Moved to root for full-screen backdrop) --- */}
+            {selectedFeedback && (
+                <div className="fixed inset-0 z-[4000] flex items-center justify-center backdrop-blur-md p-4 animate-in fade-in duration-300" style={{ backgroundColor: 'var(--theme-bg-modal)' }}>
+                    <div className={`industrial-border max-w-2xl w-[95%] md:w-full relative overflow-hidden border-current/20 shadow-xl`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
+                        <div className="flex justify-between items-center p-6 border-b border-current/10 bg-current/5">
+                            <h3 className={`text-xl font-bold tracking-widest uppercase ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}>ARCHIVE_D_OPÉRATION : {selectedFeedback.date}</h3>
+                            <button onClick={() => setSelectedFeedback(null)} className="text-current/40 hover:text-current transition-colors"><XCircle size={20} /></button>
+                        </div>
+                        <div className="p-8 space-y-6">
+                            <div className="bg-black/40 p-6 border border-current/10 max-h-[60vh] overflow-y-auto custom-scrollbar">
+                                <p className="text-sm leading-relaxed whitespace-pre-wrap font-mono uppercase opacity-80">
+                                    {selectedFeedback.text}
+                                </p>
+                            </div>
+                            <div className="flex justify-end">
+                                <button
+                                    onClick={() => setSelectedFeedback(null)}
+                                    className={`px-8 py-2 border ${data.settings.activeSkin === 'cyan' ? 'border-ishimura-cyan' : 'border-ishimura-amber'}/40 text-[10px] font-bold hover:bg-current/5 transition-all uppercase ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}
+                                >
+                                    FERMER_TERMINAL
+                                </button>
+                            </div>
+                        </div>
+                        <div className="absolute inset-0 pointer-events-none opacity-[0.03] scanline-move"></div>
+                    </div>
+                </div>
+            )}
+
+            {selectedPomodoroDay && (
+                <div className="fixed inset-0 z-[4000] flex items-center justify-center backdrop-blur-md p-4 animate-in fade-in duration-300" style={{ backgroundColor: 'var(--theme-bg-modal)' }}>
+                    <div className={`industrial-border max-w-3xl w-[95%] md:w-full relative overflow-hidden border-current/20 shadow-xl max-h-[90vh] flex flex-col`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
+                        <div className="flex justify-between items-center p-6 border-b border-current/10 bg-current/5">
+                            <h3 className={`text-xl font-bold tracking-widest uppercase ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}>LOG_POMODORO : {selectedPomodoroDay.date}</h3>
+                            <button onClick={() => setSelectedPomodoroDay(null)} className="text-current/40 hover:text-current transition-colors"><XCircle size={20} /></button>
+                        </div>
+
+                        <div className="p-8 space-y-6 overflow-y-auto custom-scrollbar">
+                            {/* Summary Section */}
+                            {(() => {
+                                const workSessions = selectedPomodoroDay.logs.filter(l => l.type === 'WORK');
+                                const totalWorkMs = workSessions.length * 25 * 60000;
+                                const totalInterruptions = selectedPomodoroDay.logs.reduce((acc, l) => acc + l.pauses.length, 0);
+                                return (
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                                        <div className="industrial-border p-4 bg-ishimura-cyan/5 border-ishimura-cyan/20">
+                                            <div className="text-[8px] font-bold opacity-40 uppercase mb-1 tracking-widest">TOTAL_TRAVAIL</div>
+                                            <div className="text-2xl font-black text-ishimura-cyan">{Math.round(totalWorkMs / 60000)} MIN</div>
+                                        </div>
+                                        <div className="industrial-border p-4 bg-ishimura-amber/5 border-ishimura-amber/20">
+                                            <div className="text-[8px] font-bold opacity-40 uppercase mb-1 tracking-widest">SESSIONS_COMPLÉTÉES</div>
+                                            <div className="text-2xl font-black text-ishimura-amber">{workSessions.length}</div>
+                                        </div>
+                                        <div className="industrial-border p-4 bg-ishimura-red/5 border-ishimura-red/20">
+                                            <div className="text-[8px] font-bold opacity-40 uppercase mb-1 tracking-widest">INTERRUPTIONS_TOTALES</div>
+                                            <div className="text-2xl font-black text-ishimura-red">{totalInterruptions}</div>
+                                        </div>
+                                    </div>
+                                );
+                            })()}
+
+                            <div className="space-y-4">
+                                {selectedPomodoroDay.logs.map((log, idx) => {
+                                    const startTime = new Date(log.startTime).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                                    const endTime = log.endTime ? new Date(log.endTime).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '??:??';
+                                    const totalPauseMs = log.pauses.reduce((acc, p) => acc + (p.end ? p.end - p.start : 0), 0);
+                                    const pauseMins = Math.round(totalPauseMs / 60000);
+                                    const idleMins = Math.round(log.idleTimeBefore / 60000);
+
+                                    const itemBorder = log.type === 'WORK' ? 'border-ishimura-cyan/30' : 'border-ishimura-amber/30';
+                                    const itemBg = log.type === 'WORK' ? 'bg-ishimura-cyan/5' : 'bg-ishimura-amber/5';
+
+                                    return (
+                                        <div key={idx} className={`flex border ${itemBorder} ${itemBg} relative overflow-hidden group`}>
+                                            {/* Left Accent Bar */}
+                                            <div className={`w-1.5 ${log.type === 'WORK' ? 'bg-ishimura-cyan' : 'bg-ishimura-amber'} shrink-0`}></div>
+
+                                            <div className="flex-1 p-5">
+                                                <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-6">
+                                                    <div className="space-y-1">
+                                                        <div className="flex items-center gap-3">
+                                                            <span className={`text-[10px] font-black tracking-[0.2em] uppercase ${log.type === 'WORK' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}>
+                                                                {log.type === 'WORK' ? 'SÉQUENCE_TRAVAIL' : 'SÉQUENCE_RÉCUPÉRATION'}
+                                                            </span>
+                                                            <div className={`h-px w-8 ${log.type === 'WORK' ? 'bg-ishimura-cyan/30' : 'bg-ishimura-amber/30'}`}></div>
+                                                        </div>
+                                                        <div className="text-2xl font-black tracking-tighter">
+                                                            {startTime} <span className="opacity-20 mx-2">—</span> {endTime}
+                                                        </div>
+                                                    </div>
+                                                    <div className={`text-[10px] font-bold px-3 py-1 border ${log.completed ? 'border-ishimura-green text-ishimura-green bg-ishimura-green/5' : 'border-ishimura-red text-ishimura-red bg-ishimura-red/5'} uppercase tracking-widest`}>
+                                                        {log.completed ? 'OPÉRATION_TERMINÉE' : log.stopped ? 'OPÉRATION_INTERROMPUE' : 'EN_COURS'}
+                                                    </div>
+                                                </div>
+
+                                                <div className="grid grid-cols-2 md:grid-cols-3 gap-8 pt-4 border-t border-current/5">
+                                                    {log.type === 'WORK' && (
+                                                        <div className="space-y-1">
+                                                            <div className="flex items-center gap-2 text-[8px] font-bold opacity-40 uppercase tracking-widest">
+                                                                <Coffee size={10} /> TEMPS_DE_PAUSE
+                                                            </div>
+                                                            <div className={`text-lg font-bold ${pauseMins > 0 ? 'text-ishimura-red' : ''}`}>{pauseMins} <span className="text-[10px] opacity-40">MIN</span></div>
+                                                        </div>
+                                                    )}
+                                                    <div className="space-y-1">
+                                                        <div className="flex items-center gap-2 text-[8px] font-bold opacity-40 uppercase tracking-widest">
+                                                            <Clock size={10} /> DÉLAI_ACTIVATION
+                                                        </div>
+                                                        <div className={`text-lg font-bold ${idleMins > 5 ? 'text-ishimura-amber' : ''}`}>{idleMins} <span className="text-[10px] opacity-40">MIN</span></div>
+                                                    </div>
+                                                    {log.pauses.length > 0 && (
+                                                        <div className="space-y-1">
+                                                            <div className="flex items-center gap-2 text-[8px] font-bold opacity-40 uppercase tracking-widest">
+                                                                <AlertTriangle size={10} /> INTERRUPTIONS
+                                                            </div>
+                                                            <div className="text-lg font-bold text-ishimura-red">{log.pauses.length} <span className="text-[10px] opacity-40">UNITÉS</span></div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <div className="p-6 border-t border-current/10 bg-current/5 flex justify-end">
+                            <button
+                                onClick={() => setSelectedPomodoroDay(null)}
+                                className={`px-10 py-3 border ${data.settings.activeSkin === 'cyan' ? 'border-ishimura-cyan' : 'border-ishimura-amber'}/40 text-[10px] font-bold hover:bg-current/5 transition-all uppercase ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}
+                            >
+                                FERMER_LOG
+                            </button>
+                        </div>
+                        <div className="absolute inset-0 pointer-events-none opacity-[0.03] scanline-move"></div>
                     </div>
                 </div>
             )}

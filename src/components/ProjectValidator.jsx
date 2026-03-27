@@ -46,7 +46,7 @@ const ProjectValidator = ({ project, onValidate, onClose, onBack, activeSkin }) 
                         return (
                             <div
                                 key={obj.id}
-                                className={`p-4 border-2 flex items-center justify-between transition-all duration-300 ${isDone
+                                className={`p-3 sm:p-4 border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all duration-300 ${isDone
                                     ? 'border-ishimura-green bg-ishimura-green/10 text-ishimura-green shadow-[inset_0_0_20px_rgba(0,255,100,0.05)]'
                                     : isLocked
                                         ? 'border-ishimura-gray/30 bg-black/20 text-ishimura-gray/40'
@@ -75,7 +75,7 @@ const ProjectValidator = ({ project, onValidate, onClose, onBack, activeSkin }) 
                                 {!isLocked && (
                                     <button
                                         onClick={() => onValidate(type, obj.id)}
-                                        className={`px-4 py-2 text-[10px] font-bold tracking-widest border transition-all duration-300 ${isDone
+                                        className={`w-full sm:w-auto px-4 py-2 text-[10px] font-bold tracking-widest border transition-all duration-300 ${isDone
                                             ? 'border-ishimura-green/50 text-ishimura-green hover:bg-ishimura-red hover:border-ishimura-red hover:text-black'
                                             : `border-current text-current ${hoverBg} ${hoverBorder} hover:text-black`
                                             }`}
@@ -92,18 +92,18 @@ const ProjectValidator = ({ project, onValidate, onClose, onBack, activeSkin }) 
     };
 
     return (
-        <div className="fixed inset-0 z-[1000] backdrop-blur-xl flex items-center justify-center p-8 pointer-events-auto" style={{ backgroundColor: 'var(--theme-bg-modal)' }}>
-            <div className="w-full max-w-4xl industrial-border p-8 relative max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl" style={{ backgroundColor: 'var(--theme-bg-card)' }}>
+        <div className="fixed inset-0 z-[1000] backdrop-blur-xl flex items-center justify-center p-4 sm:p-8 pointer-events-auto" style={{ backgroundColor: 'var(--theme-bg-modal)' }}>
+            <div className="w-full max-w-4xl industrial-border p-4 sm:p-8 relative max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl" style={{ backgroundColor: 'var(--theme-bg-card)' }}>
                 {/* Top accent line in project color */}
                 <div className="absolute inset-x-0 top-0 h-[2px] animate-pulse" style={{ backgroundColor: project.color || 'currentColor' }} />
 
                 {/* Header */}
-                <div className="flex justify-between items-start mb-8">
-                    <div>
-                        <h2 className="text-3xl font-bold tracking-[0.2em] uppercase mb-2" style={{ color: project.color, textShadow: `0 0 20px ${project.color}44` }}>
+                <div className="flex justify-between items-start mb-8 gap-4">
+                    <div className="min-w-0 flex-1">
+                        <h2 className="text-xl sm:text-3xl font-bold tracking-[0.2em] uppercase mb-2 truncate" style={{ color: project.color, textShadow: `0 0 20px ${project.color}44` }}>
                             {project.name}
                         </h2>
-                        <div className="text-[10px] opacity-60 tracking-[0.3em] uppercase">SYNCHRONISEUR_SYSTÈME — {doneCount}/{total} UNITÉS_SYNCHRONISÉES</div>
+                        <div className="text-[9px] sm:text-[10px] opacity-60 tracking-[0.3em] uppercase">SYNCHRONISEUR_SYSTÈME — {doneCount}/{total} UNITÉS_SYNCHRONISÉES</div>
                     </div>
                     <button
                         onClick={handleClose}
@@ -135,7 +135,7 @@ const ProjectValidator = ({ project, onValidate, onClose, onBack, activeSkin }) 
                 </div>
 
                 {/* Footer */}
-                <div className="mt-12 pt-8 border-t border-current/10 flex justify-between items-center">
+                <div className="mt-12 pt-8 border-t border-current/10 flex flex-col sm:flex-row justify-between items-center gap-6">
                     <button
                         onClick={handleClose}
                         className="flex items-center gap-3 text-[10px] font-bold tracking-[0.3em] opacity-40 hover:opacity-100 hover:text-ishimura-amber transition-all uppercase"
@@ -143,7 +143,7 @@ const ProjectValidator = ({ project, onValidate, onClose, onBack, activeSkin }) 
                         <ArrowLeft size={16} />
                         RETOUR_AUX_MISSIONS
                     </button>
-                    <div className="text-[10px] font-bold tracking-widest opacity-20 animate-pulse">
+                    <div className="text-[9px] sm:text-[10px] font-bold tracking-widest opacity-20 animate-pulse text-center sm:text-right">
                         PROTOCOLE_ISHIMURA_V2.4 // VALIDATION_TRACKER
                     </div>
                 </div>
