@@ -56,10 +56,10 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
             {/* Mobile Toggle Button */}
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className={`lg:hidden fixed top-4 left-4 z-[100] p-3 border border-current/20 backdrop-blur-md ${skinColor}`}
+                className={`lg:hidden fixed top-4 left-4 z-[100] p-3 border border-current/20 backdrop-blur-md transition-all duration-300 ${skinColor} ${isOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
                 style={{ backgroundColor: 'var(--theme-bg-header)' }}
             >
-                {isOpen ? <X size={24} /> : <Menu size={24} />}
+                <Menu size={24} />
             </button>
 
             {/* Backdrop for mobile */}
@@ -70,9 +70,16 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
                 />
             )}
 
-            <aside className={`fixed lg:relative inset-y-0 left-0 z-50 w-72 border-r border-current/20 flex flex-row lg:flex relative overflow-hidden transition-transform duration-300 lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'} ${skinColor}`} style={{ backgroundColor: 'var(--theme-bg-sidebar)' }}>
+            <aside className={`fixed lg:relative inset-y-0 left-0 z-50 w-72 border-r border-current/20 flex flex-row transition-transform duration-300 lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'} ${skinColor}`} style={{ backgroundColor: 'var(--theme-bg-sidebar)' }}>
                 {/* VERTICAL RIGS (Enlarged Segmented Style) */}
-                <div className="w-10 flex flex-col gap-2 p-1 border-r border-current/10">
+                <div className="w-10 flex flex-col gap-2 p-1 border-r border-current/10 h-full overflow-hidden">
+                    {/* Mobile Close Button (Internal) */}
+                    <button
+                        onClick={() => setIsOpen(false)}
+                        className="lg:hidden w-full aspect-square flex items-center justify-center mb-2 border border-current/20 hover:bg-current/10 transition-all"
+                    >
+                        <X size={16} />
+                    </button>
                     {/* O2 RIG (Enlarged) */}
                     <div className="flex-[2] flex flex-col gap-[2px] p-1 border border-ishimura-cyan/30" style={{ backgroundColor: 'var(--theme-bg-card)' }}>
                         {Array.from({ length: 15 }).map((_, i) => {
@@ -90,7 +97,7 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
                     </div>
                 </div>
 
-                <div className="flex-1 flex flex-col">
+                <div className="flex-1 flex flex-col h-full overflow-y-auto custom-scrollbar">
                     <div className="p-6 border-b border-current/20">
                         <div className={`flex items-center gap-3 ${skinColor}`}>
                             <Orbit size={24} className={skinGlow} />

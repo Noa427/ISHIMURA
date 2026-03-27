@@ -72,8 +72,8 @@ const DailyLogView = ({
                     return (
                         <div key={slot.time} className={`industrial-border p-6 border-l-4 ${importance.color} relative`}>
                             {/* Slot header */}
-                            <div className="flex justify-between items-center mb-6 border-b border-current/10 pb-4">
-                                <div className="flex items-center gap-8">
+                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 border-b border-current/10 pb-4 gap-4">
+                                <div className="flex flex-wrap items-center gap-4 sm:gap-8">
                                     <div className="text-3xl font-bold tracking-tighter italic">{slot.time}</div>
                                     {!isPastDate && (
                                         <div className="flex items-center gap-4">
@@ -146,7 +146,7 @@ const DailyLogView = ({
                                                         </div>
                                                         {!isPastDate && <button onClick={(e) => { e.stopPropagation(); deleteParameter(param.id); }} className="opacity-0 group-hover:opacity-100 text-ishimura-red/60 hover:text-ishimura-red"><Trash2 size={14} /></button>}
                                                     </div>
-                                                    <div className="flex gap-1">
+                                                    <div className="flex flex-wrap gap-1">
                                                         {STATUSES.filter(s => s.id !== 'TODO' && s.id !== 'PROCESS').map(st => (
                                                             <button
                                                                 key={st.id}
@@ -206,7 +206,7 @@ const DailyLogView = ({
                                                             <button onClick={() => deleteObjective(sIdx, obj.id)} className="opacity-0 group-hover:opacity-100 text-ishimura-red/60 hover:text-ishimura-red"><Trash2 size={14} /></button>
                                                         )}
                                                     </div>
-                                                    <div className="flex gap-1">
+                                                    <div className="flex flex-wrap gap-1">
                                                         {STATUSES.map(st => (
                                                             <button
                                                                 key={st.id}

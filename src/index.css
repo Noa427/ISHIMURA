@@ -139,8 +139,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   color: var(--theme-text);
-  overflow: hidden !important;
-  height: 100vh;
+  min-height: 100dvh;
   position: relative;
 }
 
@@ -148,19 +147,26 @@ body {
 html,
 body,
 #root {
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
-  overflow: hidden !important;
-  height: 100dvh !important;
+  min-height: 100dvh;
 }
 
-* {
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
+/* Custom Scrollbar (Subtle) */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
 }
 
-*::-webkit-scrollbar {
-  display: none !important;
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--theme-border);
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--theme-border-dim);
 }
 
 

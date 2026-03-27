@@ -91,9 +91,9 @@ const DashboardView = ({
                                                         <div key={`${item.itemType}-${item.id}-${i}`} className="flex flex-col md:flex-row md:items-center justify-between p-3 hover:bg-current/5 transition-all">
                                                             <div className="flex flex-col mb-2 md:mb-0">
                                                                 <span className="text-[7px] opacity-40 font-bold tracking-tighter uppercase">{item.itemType === 'obj' ? 'OBJECTIF' : 'PARAMÈTRE'}</span>
-                                                                <span className={`text-xs font-bold truncate max-w-[200px] md:max-w-[400px] ${isUncompleted ? 'text-ishimura-amber' : ''}`}>{item.text}</span>
+                                                                <span className={`text-xs font-bold truncate max-w-[150px] sm:max-w-[400px] ${isUncompleted ? 'text-ishimura-amber' : ''}`}>{item.text}</span>
                                                             </div>
-                                                            <div className="flex gap-1">
+                                                            <div className="flex flex-wrap gap-1">
                                                                 {STATUSES.filter(s => s.id !== 'TODO' && s.id !== 'PROCESS').map(st => (
                                                                     <button
                                                                         key={st.id}
