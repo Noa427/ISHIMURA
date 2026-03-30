@@ -1,9 +1,9 @@
 const { app, BrowserWindow } = require('electron')
 const path = require('path')
-const Store = require('electron-store')
+const { ElectronStore } = require('electron-store')
 
 // Configuration du store
-const store = new Store({
+const store = new ElectronStore({
   defaults: {
     settings: {},
     data: {}
