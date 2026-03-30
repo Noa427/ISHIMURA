@@ -3,12 +3,16 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "main": "main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "electron": "/nix/store/s1fhicw9fv9y2hh5jrzjj7ryns9b0ksn-electron-38.7.1/bin/electron .",
+    "dist": "npm run build && electron-builder"
   },
   "dependencies": {
+    "electron-store": "^11.0.2",
     "lucide-react": "^0.344.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
@@ -18,9 +22,30 @@
     "@types/react-dom": "^18.2.21",
     "@vitejs/plugin-react": "^4.2.1",
     "autoprefixer": "^10.4.18",
+    "electron": "^41.1.0",
+    "electron-builder": "^26.8.1",
+    "pm2": "^6.0.14",
     "postcss": "^8.4.35",
+    "serve": "^14.2.6",
     "tailwindcss": "^3.4.1",
     "vite": "^5.1.6",
     "vite-plugin-pwa": "^1.2.0"
+  },
+  "build": {
+    "appId": "com.ishinomura.app",
+    "productName": "ISHINOMURA",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "main.js"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ]
+    }
   }
 }
