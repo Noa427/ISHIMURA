@@ -21,7 +21,7 @@ export default defineConfig({
                     {
                         src: 'logoISHINOMURA.jpg',
                         sizes: '512x512',
-                        type: 'image/png',
+                        type: 'image/jpeg',
                         purpose: 'any maskable'
                     }
                 ]
