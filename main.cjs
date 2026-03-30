@@ -1,5 +1,14 @@
 const { app, BrowserWindow } = require('electron')
 const path = require('path')
+const Store = require('electron-store')
+
+// Configuration du store
+const store = new Store({
+  defaults: {
+    settings: {},
+    data: {}
+  }
+})
 
 function createWindow() {
     const win = new BrowserWindow({
