@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=ISHIMURA Protocol
+Comment=Discipline & Objective Tracking System
+Exec=/home/noa/Documents/ISHIMURA/node_modules/.bin/electron .
+Icon=/home/noa/Documents/ISHIMURA/public/icon.png
+Terminal=false
+Categories=Utility;
+StartupWMClass=ISHIMURA
+X-GNOME-Autostart-enabled=true
