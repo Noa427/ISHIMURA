@@ -2,7 +2,7 @@
   "name": "ishimura-protocol",
   "private": true,
   "version": "1.0.0",
-  "type": "module",
+  "type": "commonjs",
   "main": "main.cjs",
   "scripts": {
     "dev": "vite",
