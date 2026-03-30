@@ -9,7 +9,7 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
     },
-    icon: path.join(__dirname, 'public', 'logoISHINOMURA.png'),
+    icon: path.join(__dirname, 'public', 'logoISHINOMURA.jpg'),
   });
   win.loadFile(path.join(__dirname, 'dist', 'index.html'));
 }

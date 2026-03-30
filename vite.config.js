@@ -19,7 +19,7 @@ export default defineConfig({
                 display: 'standalone',
                 icons: [
                     {
-                        src: 'logoISHINOMURA.png',
+                        src: 'logoISHINOMURA.jpg',
                         sizes: '512x512',
                         type: 'image/png',
                         purpose: 'any maskable'
