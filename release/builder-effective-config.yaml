@@ -1,0 +1,14 @@
+directories:
+  output: release
+  buildResources: build
+appId: com.ishinomura.app
+productName: ISHINOMURA
+files:
+  - filter:
+      - dist/**/*
+      - main.js
+linux:
+  target:
+    - AppImage
+    - deb
+electronVersion: 41.1.0

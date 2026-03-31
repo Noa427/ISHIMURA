@@ -20,6 +20,10 @@ import AlertModal from './components/Modals/AlertModal';
 import PactReviewModal from './components/Modals/PactReviewModal';
 import WeeklyPactCard from './components/WeeklyPactCard';
 import FeedbackModal from './components/Modals/FeedbackModal';
+import { PomodoroProvider } from './contexts/PomodoroContext';
+import StasisOverlay from './components/StasisOverlay';
+
+
 
 // --- HOOKS & UTILS ---
 import { useGameMechanics } from './hooks/useGameMechanics';
@@ -45,9 +49,8 @@ const App = () => {
     const [logView, setLogView] = useState('jours');
 
     // --- STATES ---
-    const [stasisTimer, setStasisTimer] = useState(0);
-    const [isStasisActive, setIsStasisActive] = useState(false);
     const [isKinesisOpen, setIsKinesisOpen] = useState(false);
+
     const [kinesisCommand, setKinesisCommand] = useState('');
     const [glitchIntensity, setGlitchIntensity] = useState(0);
     const [isCreatingProject, setIsCreatingProject] = useState(false);
@@ -76,6 +79,44 @@ const App = () => {
     const [data, setData] = useState(() => {
         const saved = localStorage.getItem('ishimura_v2_data');
         const parsed = saved ? JSON.parse(saved) : null;
+
+        // --- AGGRESSIVE CLEANUP OF FAKE DATA ---
+        const FAKE_PARAM_TEXTS = [
+            "INTÉGRITÉ_CORPORELLE", "COHÉRENCE_PSY", "RÉSERVE_AIR",
+            "SANTÉ_PHYSIQUE", "STABILITÉ_MENTALE", "RÉSERVES_O2",
+            "RÉSERVE_O2"
+        ];
+
+        let cleanedSettings = parsed?.settings || {};
+        let cleanedHistory = parsed?.history || {};
+
+        if (cleanedSettings.globalParameters) {
+            const fakeIds = cleanedSettings.globalParameters
+                .filter(p => FAKE_PARAM_TEXTS.includes(p.text.toUpperCase()))
+                .map(p => p.id);
+
+            if (fakeIds.length > 0) {
+                console.log("[INIT_CLEANUP] Removing fake parameters:", fakeIds);
+                cleanedSettings.globalParameters = cleanedSettings.globalParameters.filter(p => !fakeIds.includes(p.id));
+
+                // Clean history
+                Object.keys(cleanedHistory).forEach(date => {
+                    if (cleanedHistory[date].slots) {
+                        cleanedHistory[date].slots = cleanedHistory[date].slots.map(slot => {
+                            const newParams = { ...(slot.parameterStatuses || {}) };
+                            fakeIds.forEach(id => delete newParams[id]);
+                            return { ...slot, parameterStatuses: newParams };
+                        });
+                    }
+                });
+            }
+        }
+
+        // Clear default objectives if they exist (user wants them gone)
+        if (cleanedSettings.defaultObjectives && cleanedSettings.defaultObjectives.length > 0) {
+            cleanedSettings.defaultObjectives = [];
+        }
+
         const initial = {
             settings: {
                 nodes: 0,
@@ -88,16 +129,12 @@ const App = () => {
                     { time: "22:00", days: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'], recurrence: 'ALWAYS' }
                 ],
                 defaultObjectives: [],
-                globalParameters: [
-                    { id: 1, text: "INTÉGRITÉ_CORPORELLE", scope: 'ALWAYS', hours: [], days: [1, 2, 3, 4, 5, 6, 0], recurrence: 'ALWAYS' },
-                    { id: 2, text: "COHÉRENCE_PSY", scope: 'ALWAYS', hours: [], days: [1, 2, 3, 4, 5, 6, 0], recurrence: 'ALWAYS' },
-                    { id: 3, text: "RÉSERVE_AIR", scope: 'ALWAYS', hours: [], days: [1, 2, 3, 4, 5, 6, 0], recurrence: 'ALWAYS' }
-                ],
+                globalParameters: [],
                 selectedTheme: 'clarke',
                 pactEnabled: true,
-                ...(parsed?.settings || {})
+                ...cleanedSettings
             },
-            history: parsed?.history || {},
+            history: cleanedHistory,
             projects: parsed?.projects || [],
             weeklyPact: parsed?.weeklyPact || null,
             pactHistory: parsed?.pactHistory || []
@@ -497,7 +534,7 @@ const App = () => {
         setEditingSlot(null);
     };
 
-    const addObjective = (slotIdx, text, importance = 'STANDARD', type = 'manual') => {
+    const addObjective = (slotIdx, text, importance = 'STANDARD', type = 'manual', projectId = null, projectName = null) => {
         if (!text.trim()) return;
         const newSlots = todayData.slots.map((slot, idx) => {
             if (idx === slotIdx) {
@@ -508,7 +545,9 @@ const App = () => {
                         text: text.toUpperCase(),
                         status: 'TODO',
                         importance,
-                        type
+                        type,
+                        projectId,
+                        projectName
                     }]
                 };
             }
@@ -516,6 +555,7 @@ const App = () => {
         });
         updateTodayData({ ...todayData, slots: newSlots });
     };
+
 
     const setObjectiveStatus = (slotIdx, objId, status) => {
         const newSlots = todayData.slots.map((slot, idx) => {
@@ -971,12 +1011,11 @@ const App = () => {
     useReminders({
         data,
         todayData,
-        stasisTimer,
-        isStasisActive,
         coreScore,
         totalInstability,
         activeSkin: data.settings.activeSkin
     });
+
 
     // --- EFFECTS ---
     // Legacy stasis timer logic removed - now handled by PomodoroTimer component
@@ -1090,9 +1129,6 @@ const App = () => {
                 <DashboardView
                     todayData={todayData}
                     coreScore={coreScore}
-                    stasisTimer={stasisTimer}
-                    setStasisTimer={setStasisTimer}
-                    setIsStasisActive={setIsStasisActive}
                     monthlyHealth={monthlyHealth}
                     weeklyPact={data.settings.pactEnabled !== false ? data.weeklyPact : null}
                     onSavePactCommitments={handleSavePactCommitments}
@@ -1117,10 +1153,11 @@ const App = () => {
                     deleteParameter={deleteParameter} updateParameter={updateParameter} setObjectiveStatus={setObjectiveStatus} deleteObjective={deleteObjective} addObjective={addObjective}
                     addingParamToSlot={addingParamToSlot} setAddingParamToSlot={setAddingParamToSlot} paramInputText={paramInputText} setParamInputText={setParamInputText}
                     addParameter={addParameter} STATUSES={STATUSES} data={data} currentWeek={getWeekNumber(currentDate)} totalInstability={totalInstability}
-                    updateSlotImportance={updateSlotImportance} stasisFocus={stasisFocus} setStasisFocus={setStasisFocus} isStasisActive={isStasisActive}
+                    updateSlotImportance={updateSlotImportance} stasisFocus={stasisFocus} setStasisFocus={setStasisFocus}
                     projects={data.projects} setData={setData}
                 />
             );
+
             case 'projets': return <ProjectsView data={data} showArchived={showArchived} setShowArchived={setShowArchived} handleAddProject={handleAddProject} setEditingProject={setEditingProject} archiveProject={archiveProject} icons={icons} palette={palette} importances={importances} setTrackingProject={setTrackingProject} setActivePage={(page) => { setActivePage(page); setFromJournal(false); }} />;
 
             case 'validation': {
@@ -1166,214 +1203,220 @@ const App = () => {
     };
 
     return (
-        <div className={`flex h-screen bg-[var(--theme-bg)] font-mono overflow-hidden relative ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}>
-            <div className={`flex flex-col lg:grid lg:grid-cols-[auto_1fr] h-full w-full overflow-x-hidden ${glitchIntensity > 0 ? 'marker-instability' : ''}`} style={{ '--shake-intensity': `${glitchIntensity / 10}px` }}>
-                <Sidebar
-                    activePage={activePage} setActivePage={setActivePage} nodes={data.settings.nodes}
-                    activeSkin={data.settings.activeSkin} totalInstability={totalInstability}
-                    todayData={todayData} monthlyHealth={monthlyHealth} stasisTimer={stasisTimer}
-                    selectedTheme={data.settings.selectedTheme} rigTrend={rigTrend}
-                />
-                <div className="flex flex-col overflow-hidden relative z-10 w-full">
-                    <SystemHeader title={activePage} activeSkin={data.settings.activeSkin} todayData={todayData} data={data} />
-                    <main className="flex-1 overflow-y-auto custom-scrollbar">
-                        {renderContent()}
-                    </main>
+        <PomodoroProvider>
+            <div className={`flex h-screen bg-[var(--theme-bg)] font-mono overflow-hidden relative ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}>
+
+                <div className={`flex flex-col lg:grid lg:grid-cols-[auto_1fr] h-full w-full overflow-x-hidden ${glitchIntensity > 0 ? 'marker-instability' : ''}`} style={{ '--shake-intensity': `${glitchIntensity / 10}px` }}>
+                    <Sidebar
+                        activePage={activePage} setActivePage={setActivePage} nodes={data.settings.nodes}
+                        activeSkin={data.settings.activeSkin} totalInstability={totalInstability}
+                        todayData={todayData} monthlyHealth={monthlyHealth}
+                        selectedTheme={data.settings.selectedTheme} rigTrend={rigTrend}
+                    />
+
+                    <div className="flex flex-col overflow-hidden relative z-10 w-full">
+                        <SystemHeader title={activePage} activeSkin={data.settings.activeSkin} todayData={todayData} data={data} />
+                        <main className="flex-1 overflow-y-auto custom-scrollbar">
+                            {renderContent()}
+                        </main>
+                    </div>
                 </div>
-            </div>
 
-            {isStasisActive && (
-                <div className="fixed inset-0 z-[80] pointer-events-none select-none border-[40px] border-ishimura-cyan/20 animate-pulse"></div>
-            )}
-            <div className="fixed inset-0 z-[50] pointer-events-none select-none crt-overlay"></div>
+                <StasisOverlay />
 
-            {editingProject && (
-                <ProjectEditor
-                    editingProject={editingProject}
-                    setEditingProject={setEditingProject}
-                    saveProject={saveProject}
-                    deleteProject={deleteProject}
-                    icons={icons}
-                    palette={palette}
-                    importances={importances}
+                <div className="fixed inset-0 z-[50] pointer-events-none select-none crt-overlay"></div>
+
+                {editingProject && (
+                    <ProjectEditor
+                        editingProject={editingProject}
+                        setEditingProject={setEditingProject}
+                        saveProject={saveProject}
+                        deleteProject={deleteProject}
+                        icons={icons}
+                        palette={palette}
+                        importances={importances}
+                        activeSkin={data.settings.activeSkin}
+                    />
+                )}
+                <SlotModal isOpen={isModalOpen} onClose={() => { setIsModalOpen(false); setEditingSlot(null); }} onConfirm={handleConfirmSlot} activeSkin={data.settings.activeSkin} editingSlot={editingSlot} />
+                <ConfirmModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={confirmDeleteProject} title="ALERTE_DE_TERMINATION" message="ÊTES-VOUS_SÛR_DE_VOULOIR_SUPPRIMER_CE_PROJET ? CETTE_ACTION_EST_IRRÉVERSIBLE." activeSkin={data.settings.activeSkin} />
+                <ConfirmModal
+                    isOpen={isForceValidateModalOpen}
+                    onClose={() => setIsForceValidateModalOpen(false)}
+                    onConfirm={confirmForceValidate}
+                    title="SYNCHRONISATION_FORCÉE"
+                    message="LOG_INCOMPLET : CERTAINS_OBJECTIFS_OU_INDICATEURS_SONT_ENCORE_ACTIFS. VOULEZ-VOUS_LES_MARQUER_COMME_ÉCHEC_ET_VALIDER_LA_JOURNÉE ?"
                     activeSkin={data.settings.activeSkin}
                 />
-            )}
-            <SlotModal isOpen={isModalOpen} onClose={() => { setIsModalOpen(false); setEditingSlot(null); }} onConfirm={handleConfirmSlot} activeSkin={data.settings.activeSkin} editingSlot={editingSlot} />
-            <ConfirmModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={confirmDeleteProject} title="ALERTE_DE_TERMINATION" message="ÊTES-VOUS_SÛR_DE_VOULOIR_SUPPRIMER_CE_PROJET ? CETTE_ACTION_EST_IRRÉVERSIBLE." activeSkin={data.settings.activeSkin} />
-            <ConfirmModal
-                isOpen={isForceValidateModalOpen}
-                onClose={() => setIsForceValidateModalOpen(false)}
-                onConfirm={confirmForceValidate}
-                title="SYNCHRONISATION_FORCÉE"
-                message="LOG_INCOMPLET : CERTAINS_OBJECTIFS_OU_INDICATEURS_SONT_ENCORE_ACTIFS. VOULEZ-VOUS_LES_MARQUER_COMME_ÉCHEC_ET_VALIDER_LA_JOURNÉE ?"
-                activeSkin={data.settings.activeSkin}
-            />
-            <AlertModal isOpen={alertConfig.isOpen} onClose={() => setAlertConfig({ ...alertConfig, isOpen: false })} title={alertConfig.title} message={alertConfig.message} activeSkin={data.settings.activeSkin} />
-            <PactReviewModal isOpen={isPactReviewOpen} onClose={() => setIsPactReviewOpen(false)} onSubmit={handleSubmitPactReview} activeSkin={data.settings.activeSkin} />
-            <FeedbackModal
-                isOpen={pendingFeedbacks.length > 0}
-                date={pendingFeedbacks[0]}
-                onSubmit={handleFeedbackSubmit}
-                activeSkin={data.settings.activeSkin}
-            />
+                <AlertModal isOpen={alertConfig.isOpen} onClose={() => setAlertConfig({ ...alertConfig, isOpen: false })} title={alertConfig.title} message={alertConfig.message} activeSkin={data.settings.activeSkin} />
+                <PactReviewModal isOpen={isPactReviewOpen} onClose={() => setIsPactReviewOpen(false)} onSubmit={handleSubmitPactReview} activeSkin={data.settings.activeSkin} />
+                <FeedbackModal
+                    isOpen={pendingFeedbacks.length > 0}
+                    date={pendingFeedbacks[0]}
+                    onSubmit={handleFeedbackSubmit}
+                    onClose={() => setPendingFeedbacks(prev => prev.slice(1))}
+                    activeSkin={data.settings.activeSkin}
+                />
 
-            {isKinesisOpen && (
-                <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/95 p-4">
-                    <div className="w-full max-w-2xl text-center">
-                        <div className="text-[10px] tracking-[0.5em] opacity-40 mb-4 animate-flicker">SAISIE_RAPIDE_ACTIVE</div>
-                        <input
-                            autoFocus
-                            type="text"
-                            value={kinesisCommand}
-                            onChange={(e) => setKinesisCommand(e.target.value)}
-                            onKeyDown={handleKinesisSubmit}
-                            placeholder="ENTRER_COMMANDE (+TÂCHE...)"
-                            className="w-full bg-transparent border-b-2 border-ishimura-amber text-4xl font-bold text-ishimura-amber focus:outline-none kinesis-text text-center placeholder:opacity-10"
-                        />
+
+                {isKinesisOpen && (
+                    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/95 p-4">
+                        <div className="w-full max-w-2xl text-center">
+                            <div className="text-[10px] tracking-[0.5em] opacity-40 mb-4 animate-flicker">SAISIE_RAPIDE_ACTIVE</div>
+                            <input
+                                autoFocus
+                                type="text"
+                                value={kinesisCommand}
+                                onChange={(e) => setKinesisCommand(e.target.value)}
+                                onKeyDown={handleKinesisSubmit}
+                                placeholder="ENTRER_COMMANDE (+TÂCHE...)"
+                                className="w-full bg-transparent border-b-2 border-ishimura-amber text-4xl font-bold text-ishimura-amber focus:outline-none kinesis-text text-center placeholder:opacity-10"
+                            />
+                        </div>
                     </div>
-                </div>
-            )}
+                )}
 
-            {/* --- STATS VIEW MODALS (Moved to root for full-screen backdrop) --- */}
-            {selectedFeedback && (
-                <div className="fixed inset-0 z-[4000] flex items-center justify-center backdrop-blur-md p-4 animate-in fade-in duration-300" style={{ backgroundColor: 'var(--theme-bg-modal)' }}>
-                    <div className={`industrial-border max-w-2xl w-[95%] md:w-full relative overflow-hidden border-current/20 shadow-xl`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
-                        <div className="flex justify-between items-center p-6 border-b border-current/10 bg-current/5">
-                            <h3 className={`text-xl font-bold tracking-widest uppercase ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}>ARCHIVE_D_OPÉRATION : {selectedFeedback.date}</h3>
-                            <button onClick={() => setSelectedFeedback(null)} className="text-current/40 hover:text-current transition-colors"><XCircle size={20} /></button>
-                        </div>
-                        <div className="p-8 space-y-6">
-                            <div className="bg-black/40 p-6 border border-current/10 max-h-[60vh] overflow-y-auto custom-scrollbar">
-                                <p className="text-sm leading-relaxed whitespace-pre-wrap font-mono uppercase opacity-80">
-                                    {selectedFeedback.text}
-                                </p>
+                {/* --- STATS VIEW MODALS (Moved to root for full-screen backdrop) --- */}
+                {selectedFeedback && (
+                    <div className="fixed inset-0 z-[4000] flex items-center justify-center backdrop-blur-md p-4 animate-in fade-in duration-300" style={{ backgroundColor: 'var(--theme-bg-modal)' }}>
+                        <div className={`industrial-border max-w-2xl w-[95%] md:w-full relative overflow-hidden border-current/20 shadow-xl`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
+                            <div className="flex justify-between items-center p-6 border-b border-current/10 bg-current/5">
+                                <h3 className={`text-xl font-bold tracking-widest uppercase ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}>ARCHIVE_D_OPÉRATION : {selectedFeedback.date}</h3>
+                                <button onClick={() => setSelectedFeedback(null)} className="text-current/40 hover:text-current transition-colors"><XCircle size={20} /></button>
                             </div>
-                            <div className="flex justify-end">
-                                <button
-                                    onClick={() => setSelectedFeedback(null)}
-                                    className={`px-8 py-2 border ${data.settings.activeSkin === 'cyan' ? 'border-ishimura-cyan' : 'border-ishimura-amber'}/40 text-[10px] font-bold hover:bg-current/5 transition-all uppercase ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}
-                                >
-                                    FERMER_TERMINAL
-                                </button>
+                            <div className="p-8 space-y-6">
+                                <div className="bg-black/40 p-6 border border-current/10 max-h-[60vh] overflow-y-auto custom-scrollbar">
+                                    <p className="text-sm leading-relaxed whitespace-pre-wrap font-mono uppercase opacity-80">
+                                        {selectedFeedback.text}
+                                    </p>
+                                </div>
+                                <div className="flex justify-end">
+                                    <button
+                                        onClick={() => setSelectedFeedback(null)}
+                                        className={`px-8 py-2 border ${data.settings.activeSkin === 'cyan' ? 'border-ishimura-cyan' : 'border-ishimura-amber'}/40 text-[10px] font-bold hover:bg-current/5 transition-all uppercase ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}
+                                    >
+                                        FERMER_TERMINAL
+                                    </button>
+                                </div>
                             </div>
+                            <div className="absolute inset-0 pointer-events-none opacity-[0.03] scanline-move"></div>
                         </div>
-                        <div className="absolute inset-0 pointer-events-none opacity-[0.03] scanline-move"></div>
                     </div>
-                </div>
-            )}
+                )}
 
-            {selectedPomodoroDay && (
-                <div className="fixed inset-0 z-[4000] flex items-center justify-center backdrop-blur-md p-4 animate-in fade-in duration-300" style={{ backgroundColor: 'var(--theme-bg-modal)' }}>
-                    <div className={`industrial-border max-w-3xl w-[95%] md:w-full relative overflow-hidden border-current/20 shadow-xl max-h-[90vh] flex flex-col`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
-                        <div className="flex justify-between items-center p-6 border-b border-current/10 bg-current/5">
-                            <h3 className={`text-xl font-bold tracking-widest uppercase ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}>LOG_POMODORO : {selectedPomodoroDay.date}</h3>
-                            <button onClick={() => setSelectedPomodoroDay(null)} className="text-current/40 hover:text-current transition-colors"><XCircle size={20} /></button>
-                        </div>
+                {selectedPomodoroDay && (
+                    <div className="fixed inset-0 z-[4000] flex items-center justify-center backdrop-blur-md p-4 animate-in fade-in duration-300" style={{ backgroundColor: 'var(--theme-bg-modal)' }}>
+                        <div className={`industrial-border max-w-3xl w-[95%] md:w-full relative overflow-hidden border-current/20 shadow-xl max-h-[90vh] flex flex-col`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
+                            <div className="flex justify-between items-center p-6 border-b border-current/10 bg-current/5">
+                                <h3 className={`text-xl font-bold tracking-widest uppercase ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}>LOG_POMODORO : {selectedPomodoroDay.date}</h3>
+                                <button onClick={() => setSelectedPomodoroDay(null)} className="text-current/40 hover:text-current transition-colors"><XCircle size={20} /></button>
+                            </div>
 
-                        <div className="p-8 space-y-6 overflow-y-auto custom-scrollbar">
-                            {/* Summary Section */}
-                            {(() => {
-                                const workSessions = selectedPomodoroDay.logs.filter(l => l.type === 'WORK');
-                                const totalWorkMs = workSessions.length * 25 * 60000;
-                                const totalInterruptions = selectedPomodoroDay.logs.reduce((acc, l) => acc + l.pauses.length, 0);
-                                return (
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                                        <div className="industrial-border p-4 bg-ishimura-cyan/5 border-ishimura-cyan/20">
-                                            <div className="text-[8px] font-bold opacity-40 uppercase mb-1 tracking-widest">TOTAL_TRAVAIL</div>
-                                            <div className="text-2xl font-black text-ishimura-cyan">{Math.round(totalWorkMs / 60000)} MIN</div>
-                                        </div>
-                                        <div className="industrial-border p-4 bg-ishimura-amber/5 border-ishimura-amber/20">
-                                            <div className="text-[8px] font-bold opacity-40 uppercase mb-1 tracking-widest">SESSIONS_COMPLÉTÉES</div>
-                                            <div className="text-2xl font-black text-ishimura-amber">{workSessions.length}</div>
-                                        </div>
-                                        <div className="industrial-border p-4 bg-ishimura-red/5 border-ishimura-red/20">
-                                            <div className="text-[8px] font-bold opacity-40 uppercase mb-1 tracking-widest">INTERRUPTIONS_TOTALES</div>
-                                            <div className="text-2xl font-black text-ishimura-red">{totalInterruptions}</div>
-                                        </div>
-                                    </div>
-                                );
-                            })()}
-
-                            <div className="space-y-4">
-                                {selectedPomodoroDay.logs.map((log, idx) => {
-                                    const startTime = new Date(log.startTime).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-                                    const endTime = log.endTime ? new Date(log.endTime).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '??:??';
-                                    const totalPauseMs = log.pauses.reduce((acc, p) => acc + (p.end ? p.end - p.start : 0), 0);
-                                    const pauseMins = Math.round(totalPauseMs / 60000);
-                                    const idleMins = Math.round(log.idleTimeBefore / 60000);
-
-                                    const itemBorder = log.type === 'WORK' ? 'border-ishimura-cyan/30' : 'border-ishimura-amber/30';
-                                    const itemBg = log.type === 'WORK' ? 'bg-ishimura-cyan/5' : 'bg-ishimura-amber/5';
-
+                            <div className="p-8 space-y-6 overflow-y-auto custom-scrollbar">
+                                {/* Summary Section */}
+                                {(() => {
+                                    const workSessions = selectedPomodoroDay.logs.filter(l => l.type === 'WORK');
+                                    const totalWorkMs = workSessions.length * 25 * 60000;
+                                    const totalInterruptions = selectedPomodoroDay.logs.reduce((acc, l) => acc + l.pauses.length, 0);
                                     return (
-                                        <div key={idx} className={`flex border ${itemBorder} ${itemBg} relative overflow-hidden group`}>
-                                            {/* Left Accent Bar */}
-                                            <div className={`w-1.5 ${log.type === 'WORK' ? 'bg-ishimura-cyan' : 'bg-ishimura-amber'} shrink-0`}></div>
-
-                                            <div className="flex-1 p-5">
-                                                <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-6">
-                                                    <div className="space-y-1">
-                                                        <div className="flex items-center gap-3">
-                                                            <span className={`text-[10px] font-black tracking-[0.2em] uppercase ${log.type === 'WORK' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}>
-                                                                {log.type === 'WORK' ? 'SÉQUENCE_TRAVAIL' : 'SÉQUENCE_RÉCUPÉRATION'}
-                                                            </span>
-                                                            <div className={`h-px w-8 ${log.type === 'WORK' ? 'bg-ishimura-cyan/30' : 'bg-ishimura-amber/30'}`}></div>
-                                                        </div>
-                                                        <div className="text-2xl font-black tracking-tighter">
-                                                            {startTime} <span className="opacity-20 mx-2">—</span> {endTime}
-                                                        </div>
-                                                    </div>
-                                                    <div className={`text-[10px] font-bold px-3 py-1 border ${log.completed ? 'border-ishimura-green text-ishimura-green bg-ishimura-green/5' : 'border-ishimura-red text-ishimura-red bg-ishimura-red/5'} uppercase tracking-widest`}>
-                                                        {log.completed ? 'OPÉRATION_TERMINÉE' : log.stopped ? 'OPÉRATION_INTERROMPUE' : 'EN_COURS'}
-                                                    </div>
-                                                </div>
-
-                                                <div className="grid grid-cols-2 md:grid-cols-3 gap-8 pt-4 border-t border-current/5">
-                                                    {log.type === 'WORK' && (
-                                                        <div className="space-y-1">
-                                                            <div className="flex items-center gap-2 text-[8px] font-bold opacity-40 uppercase tracking-widest">
-                                                                <Coffee size={10} /> TEMPS_DE_PAUSE
-                                                            </div>
-                                                            <div className={`text-lg font-bold ${pauseMins > 0 ? 'text-ishimura-red' : ''}`}>{pauseMins} <span className="text-[10px] opacity-40">MIN</span></div>
-                                                        </div>
-                                                    )}
-                                                    <div className="space-y-1">
-                                                        <div className="flex items-center gap-2 text-[8px] font-bold opacity-40 uppercase tracking-widest">
-                                                            <Clock size={10} /> DÉLAI_ACTIVATION
-                                                        </div>
-                                                        <div className={`text-lg font-bold ${idleMins > 5 ? 'text-ishimura-amber' : ''}`}>{idleMins} <span className="text-[10px] opacity-40">MIN</span></div>
-                                                    </div>
-                                                    {log.pauses.length > 0 && (
-                                                        <div className="space-y-1">
-                                                            <div className="flex items-center gap-2 text-[8px] font-bold opacity-40 uppercase tracking-widest">
-                                                                <AlertTriangle size={10} /> INTERRUPTIONS
-                                                            </div>
-                                                            <div className="text-lg font-bold text-ishimura-red">{log.pauses.length} <span className="text-[10px] opacity-40">UNITÉS</span></div>
-                                                        </div>
-                                                    )}
-                                                </div>
+                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                                            <div className="industrial-border p-4 bg-ishimura-cyan/5 border-ishimura-cyan/20">
+                                                <div className="text-[8px] font-bold opacity-40 uppercase mb-1 tracking-widest">TOTAL_TRAVAIL</div>
+                                                <div className="text-2xl font-black text-ishimura-cyan">{Math.round(totalWorkMs / 60000)} MIN</div>
+                                            </div>
+                                            <div className="industrial-border p-4 bg-ishimura-amber/5 border-ishimura-amber/20">
+                                                <div className="text-[8px] font-bold opacity-40 uppercase mb-1 tracking-widest">SESSIONS_COMPLÉTÉES</div>
+                                                <div className="text-2xl font-black text-ishimura-amber">{workSessions.length}</div>
+                                            </div>
+                                            <div className="industrial-border p-4 bg-ishimura-red/5 border-ishimura-red/20">
+                                                <div className="text-[8px] font-bold opacity-40 uppercase mb-1 tracking-widest">INTERRUPTIONS_TOTALES</div>
+                                                <div className="text-2xl font-black text-ishimura-red">{totalInterruptions}</div>
                                             </div>
                                         </div>
                                     );
-                                })}
-                            </div>
-                        </div>
+                                })()}
 
-                        <div className="p-6 border-t border-current/10 bg-current/5 flex justify-end">
-                            <button
-                                onClick={() => setSelectedPomodoroDay(null)}
-                                className={`px-10 py-3 border ${data.settings.activeSkin === 'cyan' ? 'border-ishimura-cyan' : 'border-ishimura-amber'}/40 text-[10px] font-bold hover:bg-current/5 transition-all uppercase ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}
-                            >
-                                FERMER_LOG
-                            </button>
+                                <div className="space-y-4">
+                                    {selectedPomodoroDay.logs.map((log, idx) => {
+                                        const startTime = new Date(log.startTime).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                                        const endTime = log.endTime ? new Date(log.endTime).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '??:??';
+                                        const totalPauseMs = log.pauses.reduce((acc, p) => acc + (p.end ? p.end - p.start : 0), 0);
+                                        const pauseMins = Math.round(totalPauseMs / 60000);
+                                        const idleMins = Math.round(log.idleTimeBefore / 60000);
+
+                                        const itemBorder = log.type === 'WORK' ? 'border-ishimura-cyan/30' : 'border-ishimura-amber/30';
+                                        const itemBg = log.type === 'WORK' ? 'bg-ishimura-cyan/5' : 'bg-ishimura-amber/5';
+
+                                        return (
+                                            <div key={idx} className={`flex border ${itemBorder} ${itemBg} relative overflow-hidden group`}>
+                                                {/* Left Accent Bar */}
+                                                <div className={`w-1.5 ${log.type === 'WORK' ? 'bg-ishimura-cyan' : 'bg-ishimura-amber'} shrink-0`}></div>
+
+                                                <div className="flex-1 p-5">
+                                                    <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-6">
+                                                        <div className="space-y-1">
+                                                            <div className="flex items-center gap-3">
+                                                                <span className={`text-[10px] font-black tracking-[0.2em] uppercase ${log.type === 'WORK' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}>
+                                                                    {log.type === 'WORK' ? 'SÉQUENCE_TRAVAIL' : 'SÉQUENCE_RÉCUPÉRATION'}
+                                                                </span>
+                                                                <div className={`h-px w-8 ${log.type === 'WORK' ? 'bg-ishimura-cyan/30' : 'bg-ishimura-amber/30'}`}></div>
+                                                            </div>
+                                                            <div className="text-2xl font-black tracking-tighter">
+                                                                {startTime} <span className="opacity-20 mx-2">—</span> {endTime}
+                                                            </div>
+                                                        </div>
+                                                        <div className={`text-[10px] font-bold px-3 py-1 border ${log.completed ? 'border-ishimura-green text-ishimura-green bg-ishimura-green/5' : 'border-ishimura-red text-ishimura-red bg-ishimura-red/5'} uppercase tracking-widest`}>
+                                                            {log.completed ? 'OPÉRATION_TERMINÉE' : log.stopped ? 'OPÉRATION_INTERROMPUE' : 'EN_COURS'}
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-8 pt-4 border-t border-current/5">
+                                                        {log.type === 'WORK' && (
+                                                            <div className="space-y-1">
+                                                                <div className="flex items-center gap-2 text-[8px] font-bold opacity-40 uppercase tracking-widest">
+                                                                    <Coffee size={10} /> TEMPS_DE_PAUSE
+                                                                </div>
+                                                                <div className={`text-lg font-bold ${pauseMins > 0 ? 'text-ishimura-red' : ''}`}>{pauseMins} <span className="text-[10px] opacity-40">MIN</span></div>
+                                                            </div>
+                                                        )}
+                                                        <div className="space-y-1">
+                                                            <div className="flex items-center gap-2 text-[8px] font-bold opacity-40 uppercase tracking-widest">
+                                                                <Clock size={10} /> DÉLAI_ACTIVATION
+                                                            </div>
+                                                            <div className={`text-lg font-bold ${idleMins > 5 ? 'text-ishimura-amber' : ''}`}>{idleMins} <span className="text-[10px] opacity-40">MIN</span></div>
+                                                        </div>
+                                                        {log.pauses.length > 0 && (
+                                                            <div className="space-y-1">
+                                                                <div className="flex items-center gap-2 text-[8px] font-bold opacity-40 uppercase tracking-widest">
+                                                                    <AlertTriangle size={10} /> INTERRUPTIONS
+                                                                </div>
+                                                                <div className="text-lg font-bold text-ishimura-red">{log.pauses.length} <span className="text-[10px] opacity-40">UNITÉS</span></div>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            <div className="p-6 border-t border-current/10 bg-current/5 flex justify-end">
+                                <button
+                                    onClick={() => setSelectedPomodoroDay(null)}
+                                    className={`px-10 py-3 border ${data.settings.activeSkin === 'cyan' ? 'border-ishimura-cyan' : 'border-ishimura-amber'}/40 text-[10px] font-bold hover:bg-current/5 transition-all uppercase ${data.settings.activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}
+                                >
+                                    FERMER_LOG
+                                </button>
+                            </div>
+                            <div className="absolute inset-0 pointer-events-none opacity-[0.03] scanline-move"></div>
                         </div>
-                        <div className="absolute inset-0 pointer-events-none opacity-[0.03] scanline-move"></div>
                     </div>
-                </div>
-            )}
-        </div>
+                )}
+            </div>
+        </PomodoroProvider>
     );
 };
+
 
 export default App;

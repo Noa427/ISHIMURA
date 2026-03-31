@@ -1,9 +1,11 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+
 import {
     Plus, Trash2, Activity, Layers, CheckCircle2,
     Target, Frown, Meh, Smile, Shield, ChevronLeft, ChevronRight, MessageSquare, Lock, Edit2
 } from 'lucide-react';
 import { isHabitActive } from '../../utils/calculations';
+import { usePomodoro } from '../../contexts/PomodoroContext';
 
 const DailyLogView = ({
     dateKey, isPastDate, currentDate, setCurrentDate,
@@ -12,14 +14,27 @@ const DailyLogView = ({
     deleteParameter, setObjectiveStatus, deleteObjective, addObjective,
     addingParamToSlot, setAddingParamToSlot, paramInputText, setParamInputText,
     addParameter, STATUSES, data, currentWeek, totalInstability, updateSlotImportance,
-    stasisFocus, setStasisFocus, isStasisActive, projects, setData,
+    stasisFocus, setStasisFocus, projects, setData,
     editSlot, updateParameter
 }) => {
+    const { status: pomodoroStatus } = usePomodoro();
+    const isStasisActive = pomodoroStatus === 'running';
+    const [localLog, setLocalLog] = useState(todayData.writtenLog || '');
+
+    // Sync localLog with todayData.writtenLog when dateKey changes
+    useEffect(() => {
+        setLocalLog(todayData.writtenLog || '');
+    }, [dateKey]);
+
+
     const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
     const [isDeleteSlotModalOpen, setIsDeleteSlotModalOpen] = useState(false);
     const slotToDeleteRef = useRef(null);
     const [selectedSlotForProject, setSelectedSlotForProject] = useState(null);
     const [editingParameterId, setEditingParameterId] = useState(null);
+    const [editingObjectiveId, setEditingObjectiveId] = useState(null);
+    const [localObjectiveText, setLocalObjectiveText] = useState('');
+
     const [paramHours, setParamHours] = useState([]);
     const [paramDays, setParamDays] = useState([]);
     const [paramRecurrence, setParamRecurrence] = useState('ALWAYS');
@@ -224,6 +239,8 @@ const DailyLogView = ({
                                         {(slot.objectives || []).map((obj) => {
                                             const statusInfo = STATUSES.find(s => s.id === obj.status) || STATUSES[0];
                                             const isFocused = stasisFocus?.type === 'obj' && stasisFocus?.id === obj.id;
+                                            const isEditing = editingObjectiveId === obj.id;
+
                                             return (
                                                 <div
                                                     key={obj.id}
@@ -232,15 +249,59 @@ const DailyLogView = ({
                                                     style={{ backgroundColor: 'var(--theme-bg-card)' }}
                                                 >
                                                     <div className="flex items-center justify-between mb-3">
-                                                        <div className="flex items-center gap-4">
+                                                        <div className="flex items-center gap-4 flex-1">
                                                             <div className={`w-3 h-3 ${statusInfo.glow.split(' ')[1] || 'bg-ishimura-gray'}`}></div>
-                                                            <div className="flex flex-col">
-                                                                {obj.type === 'project' && <span className="text-[8px] font-bold opacity-40 tracking-tighter uppercase">PROJET</span>}
-                                                                <span className={`text-sm font-bold tracking-wide ${statusInfo.color} ${statusInfo.glow.split(' ')[0]}`}>{obj.text}</span>
+                                                            <div className="flex flex-col flex-1">
+                                                                {obj.projectName && (
+                                                                    <div className="flex items-center gap-1 mb-1">
+                                                                        <span className="text-[7px] font-bold px-1 py-0.5 border border-current/20 opacity-40 uppercase tracking-tighter">
+                                                                            {obj.projectName}
+                                                                        </span>
+                                                                    </div>
+                                                                )}
+                                                                {isEditing ? (
+                                                                    <input
+                                                                        autoFocus
+                                                                        type="text"
+                                                                        className="w-full bg-transparent border-b border-current/30 text-sm font-bold tracking-wide focus:outline-none focus:border-current"
+                                                                        value={localObjectiveText}
+                                                                        onChange={(e) => setLocalObjectiveText(e.target.value)}
+                                                                        onBlur={() => {
+                                                                            if (localObjectiveText.trim()) {
+                                                                                const newObjectives = slot.objectives.map(o =>
+                                                                                    o.id === obj.id ? { ...o, text: localObjectiveText.toUpperCase() } : o
+                                                                                );
+                                                                                const newSlots = todayData.slots.map((s, idx) =>
+                                                                                    idx === sIdx ? { ...s, objectives: newObjectives } : s
+                                                                                );
+                                                                                updateTodayData({ ...todayData, slots: newSlots });
+                                                                            }
+                                                                            setEditingObjectiveId(null);
+                                                                        }}
+                                                                        onKeyDown={(e) => {
+                                                                            if (e.key === 'Enter') {
+                                                                                e.target.blur();
+                                                                            }
+                                                                        }}
+                                                                    />
+                                                                ) : (
+                                                                    <span className={`text-sm font-bold tracking-wide ${statusInfo.color} ${statusInfo.glow.split(' ')[0]}`}>{obj.text}</span>
+                                                                )}
                                                             </div>
                                                         </div>
                                                         {!isPastDate && (
-                                                            <button onClick={() => deleteObjective(sIdx, obj.id)} className="opacity-0 group-hover:opacity-100 text-ishimura-red/60 hover:text-ishimura-red"><Trash2 size={14} /></button>
+                                                            <div className="flex items-center gap-2">
+                                                                <button
+                                                                    onClick={() => {
+                                                                        setEditingObjectiveId(obj.id);
+                                                                        setLocalObjectiveText(obj.text);
+                                                                    }}
+                                                                    className="opacity-0 group-hover:opacity-100 text-current/40 hover:text-current transition-all"
+                                                                >
+                                                                    <Edit2 size={14} />
+                                                                </button>
+                                                                <button onClick={() => deleteObjective(sIdx, obj.id)} className="opacity-0 group-hover:opacity-100 text-ishimura-red/60 hover:text-ishimura-red"><Trash2 size={14} /></button>
+                                                            </div>
                                                         )}
                                                     </div>
                                                     <div className="flex flex-wrap gap-2 md:gap-1">
@@ -258,6 +319,7 @@ const DailyLogView = ({
                                                 </div>
                                             );
                                         })}
+
                                         {/* Objective input — hidden for past dates */}
                                         {!isPastDate && (
                                             <div className="relative">
@@ -300,11 +362,13 @@ const DailyLogView = ({
                     className="w-full border border-current/20 p-4 text-xs focus:outline-none focus:border-current min-h-[150px] placeholder:text-current/10 font-mono"
                     style={{ backgroundColor: 'var(--theme-bg-input)' }}
                     placeholder="ENREGISTREZ_VOS_RÉFLEXIONS_SUR_LA_PERFORMANCE_DU_JOUR..."
-                    value={todayData.writtenLog}
-                    onChange={(e) => updateTodayData({ ...todayData, writtenLog: e.target.value })}
+                    value={localLog}
+                    onChange={(e) => setLocalLog(e.target.value)}
+                    onBlur={() => updateTodayData({ ...todayData, writtenLog: localLog })}
                     disabled={isPastDate}
                     readOnly={isPastDate}
                 />
+
             </div>
 
             {/* Delete Slot Confirmation Modal */}
@@ -421,9 +485,10 @@ const DailyLogView = ({
                                                     <button
                                                         key={step.id}
                                                         onClick={() => {
-                                                            addObjective(selectedSlotForProject, step.text, project.importance, 'project');
+                                                            addObjective(selectedSlotForProject, step.text, project.importance, 'project', project.id, project.name);
                                                             setIsProjectModalOpen(false);
                                                         }}
+
                                                         className="group w-full text-left p-4 border border-current/10 hover:border-current/30 hover:bg-current/5 transition-all flex justify-between items-center relative overflow-hidden"
                                                         style={{ backgroundColor: 'var(--theme-bg-input)' }}
                                                     >

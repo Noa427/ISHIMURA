@@ -3,8 +3,6 @@ import { useEffect, useRef } from 'react';
 export const useReminders = ({
     data,
     todayData,
-    stasisTimer,
-    isStasisActive,
     coreScore,
     totalInstability,
     activeSkin
@@ -41,7 +39,6 @@ export const useReminders = ({
             const now = new Date();
             const hour = now.getHours();
             const minute = now.getMinutes();
-            const timeStr = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
 
             // 1. Daily Closure Reminder (1h before lastHour)
             const lastHour = data.settings.lastHour || 23;
@@ -63,8 +60,7 @@ export const useReminders = ({
             }
 
             // 3. Procrastination Alert (> 70%)
-            // We calculate dilation rate here or pass it as prop
-            const dilationRate = totalInstability; // Using instability as a proxy or calculating it
+            const dilationRate = totalInstability;
             if (dilationRate > 70) {
                 sendNotification(
                     'procrastination-alert',
@@ -78,18 +74,6 @@ export const useReminders = ({
         return () => clearInterval(interval);
     }, [data.settings.lastHour, totalInstability]);
 
-    // 4. Pomodoro End Notification
-    const prevStasisActive = useRef(isStasisActive);
-    useEffect(() => {
-        if (prevStasisActive.current && !isStasisActive && stasisTimer === 0) {
-            sendNotification(
-                'pomodoro-end',
-                'CYCLE_DE_STASE_TERMINÉ',
-                'CONCENTRATION_MAXIMALE_ATTEINTE. REPOS_AUTORISÉ.'
-            );
-        }
-        prevStasisActive.current = isStasisActive;
-    }, [isStasisActive, stasisTimer]);
-
     return null;
 };
+

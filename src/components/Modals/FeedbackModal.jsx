@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { MessageSquare, CheckCircle2, AlertTriangle } from 'lucide-react';
 
-const FeedbackModal = ({ isOpen, date, onSubmit, activeSkin }) => {
+const FeedbackModal = ({ isOpen, date, onSubmit, onClose, activeSkin }) => {
     const [text, setText] = useState('');
     const [error, setError] = useState(false);
 
@@ -64,7 +64,13 @@ const FeedbackModal = ({ isOpen, date, onSubmit, activeSkin }) => {
                     </div>
 
                     {/* Footer */}
-                    <div className="flex justify-end pt-4">
+                    <div className="flex justify-between items-center pt-4">
+                        <button
+                            onClick={onClose}
+                            className={`px-6 py-4 border border-current/20 text-[10px] font-bold hover:bg-current/5 transition-all uppercase`}
+                        >
+                            FERMER
+                        </button>
                         <button
                             onClick={handleSubmit}
                             className={`px-10 py-4 ${skinBg} text-black font-bold text-xs tracking-[0.3em] hover:opacity-80 transition-all ${skinShadow} uppercase flex items-center gap-3`}
@@ -80,5 +86,6 @@ const FeedbackModal = ({ isOpen, date, onSubmit, activeSkin }) => {
         </div>
     );
 };
+
 
 export default FeedbackModal;

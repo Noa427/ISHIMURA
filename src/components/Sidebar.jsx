@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-    Home, Clock, Layers, Calendar, Book, Activity, Cpu, Shield, Orbit, Zap, Settings, Menu, X
+    Home, Clock, Layers, Calendar, Book, Activity, Cpu, Shield, Orbit, Zap, Settings, Menu, X, Play, Pause, RotateCcw
 } from 'lucide-react';
+import { usePomodoro } from '../contexts/PomodoroContext';
 
-const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstability, todayData, monthlyHealth, stasisTimer, rigTrend }) => {
+const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstability, todayData, monthlyHealth, rigTrend }) => {
+    const { status, type, timeLeft, startTimer, pauseTimer, resetTimer } = usePomodoro();
     const [isOpen, setIsOpen] = useState(false);
     const navItems = [
         { id: 'accueil', label: 'ACCUEIL', icon: Home },
@@ -21,7 +23,9 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
     // RIGs Calculations
     const hpPercent = monthlyHealth;
     const o2Percent = Math.min(100, (todayData.slots.filter(s => s.objectives.every(o => o.status !== 'TODO' && o.status !== 'PROCESS')).length / (todayData.slots.length || 1)) * 100);
-    const stasisPercent = Math.min(100, (stasisTimer / (25 * 60)) * 100);
+
+    const maxTime = type === 'WORK' ? 25 * 60 : type === 'SHORT_BREAK' ? 5 * 60 : 15 * 60;
+    const stasisPercent = Math.min(100, (timeLeft / maxTime) * 100);
 
     const prevO2 = useRef(o2Percent);
     const prevStasis = useRef(stasisPercent);
@@ -50,6 +54,12 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
         }
         prevStasis.current = stasisPercent;
     }, [stasisPercent]);
+
+    const formatTime = (seconds) => {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${mins}:${secs.toString().padStart(2, '0')}`;
+    };
 
     return (
         <>
@@ -94,6 +104,9 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
                     <div className={`h-32 flex items-center justify-center border border-blue-500/30 relative overflow-hidden ${depletingStasis.length > 0 ? 'animate-deplete' : ''}`} style={{ backgroundColor: 'var(--theme-bg-card)' }}>
                         <div className="absolute inset-2 border-2 border-blue-500/30 rounded-full"></div>
                         <div className="absolute inset-2 border-2 border-blue-500 transition-all duration-500" style={{ clipPath: `conic-gradient(from 0deg, white ${stasisPercent}%, transparent ${stasisPercent}%)` }}></div>
+                        <div className="absolute inset-0 flex items-center justify-center text-[8px] font-bold font-mono text-blue-400">
+                            {formatTime(timeLeft)}
+                        </div>
                     </div>
                 </div>
 
@@ -123,6 +136,24 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
                             </button>
                         ))}
                     </nav>
+
+                    {/* MINI POMODORO CONTROLS */}
+                    {status !== 'idle' && (
+                        <div className="px-6 py-4 border-t border-current/10 bg-current/5 flex items-center justify-between">
+                            <div className="flex flex-col">
+                                <span className="text-[7px] font-bold opacity-40 uppercase tracking-tighter">{type}</span>
+                                <span className={`text-xs font-bold font-mono ${type === 'WORK' ? 'text-ishimura-cyan' : 'text-ishimura-amber'}`}>{formatTime(timeLeft)}</span>
+                            </div>
+                            <div className="flex gap-2">
+                                {status === 'running' ? (
+                                    <button onClick={pauseTimer} className="p-1 hover:bg-current/10 transition-all"><Pause size={12} /></button>
+                                ) : (
+                                    <button onClick={startTimer} className="p-1 hover:bg-current/10 transition-all"><Play size={12} /></button>
+                                )}
+                                <button onClick={resetTimer} className="p-1 hover:bg-current/10 transition-all opacity-40 hover:opacity-100"><RotateCcw size={12} /></button>
+                            </div>
+                        </div>
+                    )}
 
                     {/* MONOLITH INDICATOR */}
                     <div className="p-6 border-t border-current/10" style={{ backgroundColor: 'var(--theme-bg-secondary)' }}>
@@ -169,3 +200,4 @@ const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstabilit
 };
 
 export default Sidebar;
+

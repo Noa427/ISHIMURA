@@ -503,25 +503,32 @@ const StatsView = ({ data, STATUSES, contratHistory = [], activeSkin, setSelecte
                                     {Object.entries(data.history)
                                         .filter(([_, day]) => day.feedback?.text)
                                         .sort((a, b) => b[0].localeCompare(a[0]))
-                                        .map(([date, day]) => (
-                                            <div key={date} className="flex flex-col p-4 bg-current/5 border border-current/10 space-y-3">
-                                                <div className="flex justify-between items-center">
-                                                    <span className="text-[10px] font-bold opacity-60 uppercase">{date}</span>
-                                                    <span className={`text-[8px] font-bold px-2 py-0.5 border ${day.feedback.auto ? 'border-ishimura-red/40 text-ishimura-red' : 'border-ishimura-amber/40 text-ishimura-amber'} uppercase`}>
-                                                        {day.feedback.auto ? 'AUTO_CLOSE' : 'MANUAL'}
-                                                    </span>
+                                        .map(([date, day]) => {
+                                            const hasFailures = day.slots.some(s =>
+                                                s.objectives.some(o => o.status === 'ÉCHEC') ||
+                                                Object.values(s.parameterStatuses || {}).some(st => st === 'ÉCHEC')
+                                            );
+                                            return (
+                                                <div key={date} className={`flex flex-col p-4 bg-current/5 border ${hasFailures ? 'border-ishimura-red/40' : 'border-current/10'} space-y-3`}>
+                                                    <div className="flex justify-between items-center">
+                                                        <span className="text-[10px] font-bold opacity-60 uppercase">{date}</span>
+                                                        <span className={`text-[8px] font-bold px-2 py-0.5 border ${day.feedback.auto ? 'border-ishimura-red/40 text-ishimura-red' : 'border-ishimura-amber/40 text-ishimura-amber'} uppercase`}>
+                                                            {day.feedback.auto ? 'AUTO_CLOSE' : 'MANUAL'}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-[10px] opacity-40 line-clamp-2 italic uppercase">
+                                                        "{day.feedback.text}"
+                                                    </p>
+                                                    <button
+                                                        onClick={() => setSelectedFeedback({ date, text: day.feedback.text })}
+                                                        className="text-[8px] font-bold text-ishimura-cyan hover:underline uppercase text-left"
+                                                    >
+                                                        [VOIR_ARCHIVE_COMPLÈTE]
+                                                    </button>
                                                 </div>
-                                                <p className="text-[10px] opacity-40 line-clamp-2 italic uppercase">
-                                                    "{day.feedback.text}"
-                                                </p>
-                                                <button
-                                                    onClick={() => setSelectedFeedback({ date, text: day.feedback.text })}
-                                                    className="text-[8px] font-bold text-ishimura-cyan hover:underline uppercase text-left"
-                                                >
-                                                    [VOIR_ARCHIVE_COMPLÈTE]
-                                                </button>
-                                            </div>
-                                        ))}
+                                            );
+                                        })}
+
                                 </div>
                             )}
                         </div>
