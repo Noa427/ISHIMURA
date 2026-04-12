@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Target, Zap, Shield, Brain, Construction, Flame, Orbit, Satellite, Biohazard, Diamond, XCircle, Clock, Coffee, AlertTriangle } from 'lucide-react';
+import UncontrolledInput from './components/Common/UncontrolledInput';
 
 // --- COMPONENTS ---
 import Sidebar from './components/Sidebar';
@@ -41,6 +42,28 @@ const STATUSES = [
 
 
 
+const KinesisModal = ({ isOpen, onClose, onSubmit }) => {
+    if (!isOpen) return null;
+
+    return (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/95 p-4">
+            <div className="w-full max-w-2xl text-center">
+                <div className="text-[10px] tracking-[0.5em] opacity-40 mb-4 animate-flicker">SAISIE_RAPIDE_ACTIVE</div>
+                <UncontrolledInput
+                    autoFocus
+                    placeholder="ENTRER_COMMANDE (+TÂCHE...)"
+                    className="w-full bg-transparent border-b-2 border-ishimura-amber text-4xl font-bold text-ishimura-amber focus:outline-none kinesis-text text-center placeholder:opacity-10 uppercase"
+                    onCommit={(val) => {
+                        if (val.trim()) {
+                            onSubmit(val);
+                            onClose();
+                        }
+                    }}
+                />
+            </div>
+        </div>
+    );
+};
 
 const App = () => {
     const [activePage, setActivePage] = useState('accueil');
@@ -51,7 +74,6 @@ const App = () => {
     // --- STATES ---
     const [isKinesisOpen, setIsKinesisOpen] = useState(false);
 
-    const [kinesisCommand, setKinesisCommand] = useState('');
     const [glitchIntensity, setGlitchIntensity] = useState(0);
     const [isCreatingProject, setIsCreatingProject] = useState(false);
     const [editingProject, setEditingProject] = useState(null);
@@ -61,7 +83,6 @@ const App = () => {
     const [projectToDelete, setProjectToDelete] = useState(null);
     const [showArchived, setShowArchived] = useState(false);
     const [addingParamToSlot, setAddingParamToSlot] = useState(null);
-    const [paramInputText, setParamInputText] = useState('');
     const [alertConfig, setAlertConfig] = useState({ isOpen: false, title: '', message: '' });
     const [statsView, setStatsView] = useState('semaine');
     const [stasisFocus, setStasisFocus] = useState(null); // { type: 'obj' | 'param', id: number }
@@ -417,7 +438,7 @@ const App = () => {
         validated: false
     };
 
-    const updateTodayData = (newData) => {
+    const updateTodayData = useCallback((newData) => {
         // Autoriser la sauvegarde si le jour n'est pas encore validé
         if (todayData.validated) return;
 
@@ -425,7 +446,7 @@ const App = () => {
             ...prev,
             history: { ...prev.history, [dateKey]: newData }
         }));
-    };
+    }, [dateKey, todayData.validated]);
 
     const updateSettings = (newSettings) => {
         setData(prev => ({
@@ -542,7 +563,7 @@ const App = () => {
                     ...slot,
                     objectives: [...(slot.objectives || []), {
                         id: Date.now(),
-                        text: text.toUpperCase(),
+                        text: text,
                         status: 'TODO',
                         importance,
                         type,
@@ -684,7 +705,7 @@ const App = () => {
     const addParameter = (slotIdx, text, scope, hours = [], days = [], recurrence = 'ALWAYS') => {
         const newParam = {
             id: Date.now(),
-            text: text.toUpperCase(),
+            text: text,
             scope,
             hours,
             days,
@@ -980,16 +1001,16 @@ const App = () => {
         setEditingProject(newProject);
     };
 
-    const saveProject = (project) => {
+    const saveProject = useCallback((project) => {
         const updatedProject = { ...project, lastModified: Date.now() };
         setData(prev => ({ ...prev, projects: prev.projects.map(p => p.id === project.id ? updatedProject : p) }));
         setEditingProject(null);
-    };
+    }, []);
 
-    const deleteProject = (id) => {
+    const deleteProject = useCallback((id) => {
         setProjectToDelete(id);
         setIsDeleteModalOpen(true);
-    };
+    }, []);
 
     const confirmDeleteProject = () => {
         setData(prev => ({ ...prev, projects: prev.projects.filter(p => p.id !== projectToDelete) }));
@@ -1040,33 +1061,14 @@ const App = () => {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [totalInstability]);
 
-    const handleKinesisSubmit = (e) => {
-        if (e.key === 'Enter') {
-            const cmd = kinesisCommand.trim().toUpperCase();
-            if (cmd.startsWith('+')) {
-                const newSlots = todayData.slots.map((slot, idx) => {
-                    if (idx === 0) {
-                        return {
-                            ...slot,
-                            objectives: [...(slot.objectives || []), { id: Date.now(), text: cmd.slice(1), status: 'TODO' }]
-                        };
-                    }
-                    return slot;
-                });
-                updateTodayData({ ...todayData, slots: newSlots });
-            }
-            setKinesisCommand('');
-            setIsKinesisOpen(false);
-        }
-    };
 
-    const icons = [Target, Zap, Shield, Brain, Construction, Flame, Orbit, Satellite, Biohazard, Diamond];
-    const palette = Array.from({ length: 20 }).map((_, i) => `hsl(${i * 18}, 80%, 50%)`);
-    const importances = [
+    const icons = useMemo(() => [Target, Zap, Shield, Brain, Construction, Flame, Orbit, Satellite, Biohazard, Diamond], []);
+    const palette = useMemo(() => Array.from({ length: 20 }).map((_, i) => `hsl(${i * 18}, 80%, 50%)`), []);
+    const importances = useMemo(() => [
         { id: 'STANDARD', label: 'PROTOCOLE_NORMAL', impact: 1 },
         { id: 'INFESTATION', label: 'ALERTE_INFESTATION', impact: 2 },
         { id: 'CONVERGENCE', label: 'CONVERGENCE_CONVERGENCE', impact: 3 },
-    ];
+    ], []);
 
 
 
@@ -1151,7 +1153,7 @@ const App = () => {
                     canCloseDay={new Date() >= new Date(currentDate.setHours(parseInt(todayData.slots[todayData.slots.length - 1]?.time || "00"), 0, 0, 0))}
                     lastSlotTime={todayData.slots[todayData.slots.length - 1]?.time} updateMood={updateMood} updateParameterStatus={updateParameterStatus}
                     deleteParameter={deleteParameter} updateParameter={updateParameter} setObjectiveStatus={setObjectiveStatus} deleteObjective={deleteObjective} addObjective={addObjective}
-                    addingParamToSlot={addingParamToSlot} setAddingParamToSlot={setAddingParamToSlot} paramInputText={paramInputText} setParamInputText={setParamInputText}
+                    addingParamToSlot={addingParamToSlot} setAddingParamToSlot={setAddingParamToSlot}
                     addParameter={addParameter} STATUSES={STATUSES} data={data} currentWeek={getWeekNumber(currentDate)} totalInstability={totalInstability}
                     updateSlotImportance={updateSlotImportance} stasisFocus={stasisFocus} setStasisFocus={setStasisFocus}
                     projects={data.projects} setData={setData}
@@ -1259,22 +1261,26 @@ const App = () => {
                 />
 
 
-                {isKinesisOpen && (
-                    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/95 p-4">
-                        <div className="w-full max-w-2xl text-center">
-                            <div className="text-[10px] tracking-[0.5em] opacity-40 mb-4 animate-flicker">SAISIE_RAPIDE_ACTIVE</div>
-                            <input
-                                autoFocus
-                                type="text"
-                                value={kinesisCommand}
-                                onChange={(e) => setKinesisCommand(e.target.value)}
-                                onKeyDown={handleKinesisSubmit}
-                                placeholder="ENTRER_COMMANDE (+TÂCHE...)"
-                                className="w-full bg-transparent border-b-2 border-ishimura-amber text-4xl font-bold text-ishimura-amber focus:outline-none kinesis-text text-center placeholder:opacity-10"
-                            />
-                        </div>
-                    </div>
-                )}
+                <KinesisModal
+                    isOpen={isKinesisOpen}
+                    onClose={() => setIsKinesisOpen(false)}
+                    onSubmit={(cmd) => {
+                        const cleanCmd = cmd.trim().toUpperCase();
+                        if (cleanCmd.startsWith('+')) {
+                            const newSlots = todayData.slots.map((slot, idx) => {
+                                if (idx === 0) {
+                                    return {
+                                        ...slot,
+                                        objectives: [...(slot.objectives || []), { id: Date.now(), text: cleanCmd.slice(1), status: 'TODO' }]
+                                    };
+                                }
+                                return slot;
+                            });
+                            updateTodayData({ ...todayData, slots: newSlots });
+                        }
+                        setIsKinesisOpen(false);
+                    }}
+                />
 
                 {/* --- STATS VIEW MODALS (Moved to root for full-screen backdrop) --- */}
                 {selectedFeedback && (

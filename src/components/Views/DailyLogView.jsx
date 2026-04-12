@@ -1,31 +1,25 @@
-import React, { useState, useRef, useEffect } from 'react';
-
+import React, { useState, useRef, useEffect, memo } from 'react';
 import {
     Plus, Trash2, Activity, Layers, CheckCircle2,
     Target, Frown, Meh, Smile, Shield, ChevronLeft, ChevronRight, MessageSquare, Lock, Edit2
 } from 'lucide-react';
 import { isHabitActive } from '../../utils/calculations';
 import { usePomodoro } from '../../contexts/PomodoroContext';
+import UncontrolledInput from '../Common/UncontrolledInput';
+
 
 const DailyLogView = ({
     dateKey, isPastDate, currentDate, setCurrentDate,
     todayData, updateTodayData, addSlot, closeLog, closeDayManually,
     canCloseDay, lastSlotTime, updateMood, updateParameterStatus,
     deleteParameter, setObjectiveStatus, deleteObjective, addObjective,
-    addingParamToSlot, setAddingParamToSlot, paramInputText, setParamInputText,
+    addingParamToSlot, setAddingParamToSlot,
     addParameter, STATUSES, data, currentWeek, totalInstability, updateSlotImportance,
     stasisFocus, setStasisFocus, projects, setData,
     editSlot, updateParameter
 }) => {
     const { status: pomodoroStatus } = usePomodoro();
     const isStasisActive = pomodoroStatus === 'running';
-    const [localLog, setLocalLog] = useState(todayData.writtenLog || '');
-
-    // Sync localLog with todayData.writtenLog when dateKey changes
-    useEffect(() => {
-        setLocalLog(todayData.writtenLog || '');
-    }, [dateKey]);
-
 
     const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
     const [isDeleteSlotModalOpen, setIsDeleteSlotModalOpen] = useState(false);
@@ -33,7 +27,7 @@ const DailyLogView = ({
     const [selectedSlotForProject, setSelectedSlotForProject] = useState(null);
     const [editingParameterId, setEditingParameterId] = useState(null);
     const [editingObjectiveId, setEditingObjectiveId] = useState(null);
-    const [localObjectiveText, setLocalObjectiveText] = useState('');
+    const [localParamInputText, setLocalParamInputText] = useState('');
 
     const [paramHours, setParamHours] = useState([]);
     const [paramDays, setParamDays] = useState([]);
@@ -177,7 +171,7 @@ const DailyLogView = ({
                                                                     onClick={(e) => {
                                                                         e.stopPropagation();
                                                                         setEditingParameterId(param.id);
-                                                                        setParamInputText(param.text);
+                                                                        setLocalParamInputText(param.text);
                                                                         setParamHours(param.hours || []);
                                                                         setParamDays(param.days || []);
                                                                         setParamRecurrence(param.recurrence || 'ALWAYS');
@@ -210,7 +204,7 @@ const DailyLogView = ({
                                         {!isPastDate && (
                                             <button onClick={() => {
                                                 setEditingParameterId(null);
-                                                setParamInputText('');
+                                                setLocalParamInputText('');
                                                 setParamHours([]);
                                                 setParamDays([]);
                                                 setParamRecurrence('ALWAYS');
@@ -260,16 +254,14 @@ const DailyLogView = ({
                                                                     </div>
                                                                 )}
                                                                 {isEditing ? (
-                                                                    <input
+                                                                    <UncontrolledInput
                                                                         autoFocus
-                                                                        type="text"
-                                                                        className="w-full bg-transparent border-b border-current/30 text-sm font-bold tracking-wide focus:outline-none focus:border-current"
-                                                                        value={localObjectiveText}
-                                                                        onChange={(e) => setLocalObjectiveText(e.target.value)}
-                                                                        onBlur={() => {
-                                                                            if (localObjectiveText.trim()) {
+                                                                        className="w-full bg-transparent border-b border-current/30 text-sm font-bold tracking-wide focus:outline-none focus:border-current uppercase"
+                                                                        initialValue={obj.text}
+                                                                        onCommit={(val) => {
+                                                                            if (val.trim()) {
                                                                                 const newObjectives = slot.objectives.map(o =>
-                                                                                    o.id === obj.id ? { ...o, text: localObjectiveText.toUpperCase() } : o
+                                                                                    o.id === obj.id ? { ...o, text: val } : o
                                                                                 );
                                                                                 const newSlots = todayData.slots.map((s, idx) =>
                                                                                     idx === sIdx ? { ...s, objectives: newObjectives } : s
@@ -277,11 +269,6 @@ const DailyLogView = ({
                                                                                 updateTodayData({ ...todayData, slots: newSlots });
                                                                             }
                                                                             setEditingObjectiveId(null);
-                                                                        }}
-                                                                        onKeyDown={(e) => {
-                                                                            if (e.key === 'Enter') {
-                                                                                e.target.blur();
-                                                                            }
                                                                         }}
                                                                     />
                                                                 ) : (
@@ -358,15 +345,14 @@ const DailyLogView = ({
                 <h3 className="text-sm font-bold tracking-[0.3em] mb-4 flex items-center gap-2">
                     <MessageSquare size={16} /> RAPPORT_ÉCRIT : RAPPORT_POST_OPÉRATION
                 </h3>
-                <textarea
+                <UncontrolledInput
+                    as="textarea"
                     className="w-full border border-current/20 p-4 text-xs focus:outline-none focus:border-current min-h-[150px] placeholder:text-current/10 font-mono"
                     style={{ backgroundColor: 'var(--theme-bg-input)' }}
                     placeholder="ENREGISTREZ_VOS_RÉFLEXIONS_SUR_LA_PERFORMANCE_DU_JOUR..."
-                    value={localLog}
-                    onChange={(e) => setLocalLog(e.target.value)}
-                    onBlur={() => updateTodayData({ ...todayData, writtenLog: localLog })}
+                    initialValue={todayData.writtenLog}
+                    onCommit={(val) => updateTodayData({ ...todayData, writtenLog: val })}
                     disabled={isPastDate}
-                    readOnly={isPastDate}
                 />
 
             </div>
@@ -565,11 +551,10 @@ const DailyLogView = ({
                                     <label className={`text-[9px] font-bold tracking-widest ${skinAccent} uppercase flex items-center gap-2`}>
                                         <Target size={10} /> DÉSIGNATION
                                     </label>
-                                    <input
+                                    <UncontrolledInput
                                         autoFocus
-                                        type="text"
-                                        value={paramInputText}
-                                        onChange={(e) => setParamInputText(e.target.value)}
+                                        initialValue={localParamInputText}
+                                        onCommit={(val) => setLocalParamInputText(val)}
                                         placeholder="NOM_DE_L_INDICATEUR..."
                                         className={`w-full border-b ${skinBorderInput} p-3 text-xl font-bold ${skinColor} focus:outline-none focus:${skinBorder} focus:${skinBgInputHover} transition-all placeholder:opacity-10 uppercase`}
                                         style={{ backgroundColor: 'var(--theme-bg-input)' }}
@@ -672,17 +657,17 @@ const DailyLogView = ({
                                         onClick={() => {
                                             if (editingParameterId) {
                                                 updateParameter(editingParameterId, {
-                                                    text: paramInputText.toUpperCase(),
+                                                    text: localParamInputText,
                                                     hours: paramHours,
                                                     days: paramDays,
                                                     recurrence: paramRecurrence
                                                 });
                                             } else {
-                                                addParameter(addingParamToSlot, paramInputText, 'ALWAYS', paramHours, paramDays, paramRecurrence);
+                                                addParameter(addingParamToSlot, localParamInputText, 'ALWAYS', paramHours, paramDays, paramRecurrence);
                                             }
                                             setAddingParamToSlot(null);
                                             setEditingParameterId(null);
-                                            setParamInputText('');
+                                            setLocalParamInputText('');
                                             setParamHours([]);
                                             setParamDays([]);
                                             setParamRecurrence('ALWAYS');
@@ -704,4 +689,4 @@ const DailyLogView = ({
     );
 };
 
-export default DailyLogView;
+export default memo(DailyLogView);

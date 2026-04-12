@@ -154,11 +154,13 @@ export const PomodoroProvider = ({ children, addPomodoroLog }) => {
         return () => clearInterval(timerRef.current);
     }, []);
 
+    const contextValue = useMemo(() => ({
+        status, type, timeLeft, cyclesCompleted, notificationsEnabled,
+        setNotificationsEnabled, startTimer, pauseTimer, resetTimer, setType, setTimeLeft
+    }), [status, type, timeLeft, cyclesCompleted, notificationsEnabled, startTimer, pauseTimer, resetTimer]);
+
     return (
-        <PomodoroContext.Provider value={{
-            status, type, timeLeft, cyclesCompleted, notificationsEnabled,
-            setNotificationsEnabled, startTimer, pauseTimer, resetTimer, setType, setTimeLeft
-        }}>
+        <PomodoroContext.Provider value={contextValue}>
             {children}
         </PomodoroContext.Provider>
     );

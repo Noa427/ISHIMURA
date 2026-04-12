@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState, useRef, useEffect, memo } from 'react';
 import {
     Layers, Trash2, Plus, CheckCircle2, Target, Brain, Construction, Flame, Orbit, Satellite, Biohazard, Diamond, Zap, Shield, Clock
 } from 'lucide-react';
+import UncontrolledInput from '../Common/UncontrolledInput';
+
 
 const ProjectEditor = ({
     editingProject, setEditingProject, saveProject, deleteProject,
@@ -59,12 +61,11 @@ const ProjectEditor = ({
                     <div className="p-8 space-y-8 max-h-[70vh] overflow-y-auto custom-scrollbar">
                         <div>
                             <div className={`text-[10px] font-bold tracking-widest ${skinTextMuted} mb-4 uppercase`}>DÉSIGNATION</div>
-                            <input
-                                type="text"
-                                className={`w-full border ${skinBorderMuted} p-4 text-xl font-bold ${skinColor} focus:outline-none focus:${skinBorder} placeholder:opacity-10`}
+                            <UncontrolledInput
+                                className={`w-full border ${skinBorderMuted} p-4 text-xl font-bold ${skinColor} focus:outline-none focus:${skinBorder} placeholder:opacity-10 uppercase`}
                                 style={{ backgroundColor: 'var(--theme-bg-input)' }}
-                                value={editingProject.name}
-                                onChange={(e) => setEditingProject({ ...editingProject, name: e.target.value.toUpperCase() })}
+                                initialValue={editingProject.name}
+                                onCommit={(val) => setEditingProject({ ...editingProject, name: val })}
                                 placeholder="NOM_DE_LA_MISSION..."
                             />
                         </div>
@@ -144,14 +145,14 @@ const ProjectEditor = ({
                                         >
                                             <CheckCircle2 size={14} />
                                         </button>
-                                        <input
-                                            type="text"
-                                            className={`flex-1 border ${skinBorderMuted.replace('/20', '/10')} p-2 text-xs ${skinColor} focus:outline-none focus:${skinBorderMuted.replace('/20', '/40')}`}
+                                        <UncontrolledInput
+                                            className={`flex-1 border ${skinBorderMuted.replace('/20', '/10')} p-2 text-xs ${skinColor} focus:outline-none focus:${skinBorderMuted.replace('/20', '/40')} uppercase`}
                                             style={{ backgroundColor: 'var(--theme-bg-input)' }}
-                                            value={obj.text}
-                                            onChange={(e) => {
-                                                const newObjs = [...mainObjectives];
-                                                newObjs[oIdx].text = e.target.value.toUpperCase();
+                                            initialValue={obj.text}
+                                            onCommit={(val) => {
+                                                const newObjs = mainObjectives.map((o, i) =>
+                                                    i === oIdx ? { ...o, text: val } : o
+                                                );
                                                 setEditingProject({ ...editingProject, mainObjectives: newObjs });
                                             }}
                                             placeholder="OBJECTIF..."
@@ -190,14 +191,14 @@ const ProjectEditor = ({
                                         >
                                             <CheckCircle2 size={14} />
                                         </button>
-                                        <input
-                                            type="text"
-                                            className={`flex-1 border ${skinBorderMuted.replace('/20', '/10')} p-2 text-xs ${skinColor} focus:outline-none focus:${skinBorderMuted.replace('/20', '/40')}`}
+                                        <UncontrolledInput
+                                            className={`flex-1 border ${skinBorderMuted.replace('/20', '/10')} p-2 text-xs ${skinColor} focus:outline-none focus:${skinBorderMuted.replace('/20', '/40')} uppercase`}
                                             style={{ backgroundColor: 'var(--theme-bg-input)' }}
-                                            value={obj.text}
-                                            onChange={(e) => {
-                                                const newObjs = [...primarySteps];
-                                                newObjs[oIdx].text = e.target.value.toUpperCase();
+                                            initialValue={obj.text}
+                                            onCommit={(val) => {
+                                                const newObjs = primarySteps.map((o, i) =>
+                                                    i === oIdx ? { ...o, text: val } : o
+                                                );
                                                 setEditingProject({ ...editingProject, primarySteps: newObjs });
                                             }}
                                             placeholder="ÉTAPE_PRIMAIRE..."
@@ -236,14 +237,14 @@ const ProjectEditor = ({
                                         >
                                             <CheckCircle2 size={14} />
                                         </button>
-                                        <input
-                                            type="text"
-                                            className={`flex-1 border ${skinBorderMuted.replace('/20', '/10')} p-2 text-xs ${skinColor} focus:outline-none focus:${skinBorderMuted.replace('/20', '/40')}`}
+                                        <UncontrolledInput
+                                            className={`flex-1 border ${skinBorderMuted.replace('/20', '/10')} p-2 text-xs ${skinColor} focus:outline-none focus:${skinBorderMuted.replace('/20', '/40')} uppercase`}
                                             style={{ backgroundColor: 'var(--theme-bg-input)' }}
-                                            value={obj.text}
-                                            onChange={(e) => {
-                                                const newObjs = [...secondarySteps];
-                                                newObjs[oIdx].text = e.target.value.toUpperCase();
+                                            initialValue={obj.text}
+                                            onCommit={(val) => {
+                                                const newObjs = secondarySteps.map((o, i) =>
+                                                    i === oIdx ? { ...o, text: val } : o
+                                                );
                                                 setEditingProject({ ...editingProject, secondarySteps: newObjs });
                                             }}
                                             placeholder="ÉTAPE_SECONDAIRE..."
@@ -266,7 +267,12 @@ const ProjectEditor = ({
                         ANNULER
                     </button>
                     <button
-                        onClick={() => saveProject(editingProject)}
+                        onClick={() => saveProject({
+                            ...editingProject,
+                            mainObjectives: mainObjectives.map(o => ({ ...o, text: o.text.toUpperCase() })),
+                            primarySteps: primarySteps.map(o => ({ ...o, text: o.text.toUpperCase() })),
+                            secondarySteps: secondarySteps.map(o => ({ ...o, text: o.text.toUpperCase() }))
+                        })}
                         className={`px-6 sm:px-12 py-3 sm:py-4 ${activeSkin === 'cyan' ? 'bg-ishimura-cyan' : 'bg-ishimura-amber'} text-black font-bold text-[10px] sm:text-xs tracking-[0.3em] hover:opacity-80 transition-all flex items-center gap-4 ${skinShadow} animate-pulse-slow`}
                     >
                         <CheckCircle2 size={20} />
@@ -278,4 +284,4 @@ const ProjectEditor = ({
     );
 };
 
-export default ProjectEditor;
+export default memo(ProjectEditor);
