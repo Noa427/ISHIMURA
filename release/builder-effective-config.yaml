@@ -6,7 +6,10 @@ productName: ISHINOMURA
 files:
   - filter:
       - dist/**/*
-      - main.js
+      - main.cjs
+win:
+  target:
+    - nsis
 linux:
   target:
     - AppImage
