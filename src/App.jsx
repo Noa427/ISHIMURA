@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Target, Zap, Shield, Brain, Construction, Flame, Orbit, Satellite, Biohazard, Diamond, XCircle, Clock, Coffee, AlertTriangle } from 'lucide-react';
 import UncontrolledInput from './components/Common/UncontrolledInput';
 
