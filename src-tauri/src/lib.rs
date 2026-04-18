@@ -2,7 +2,7 @@
 pub mod calculations;
 
 use calculations::{
-    get_habit_stats, format_date, calculate_global_success_rate, calculate_current_serie,
+    get_habit_stats, calculate_global_success_rate, calculate_current_serie,
     calculate_momentum_trend, calculate_points_focus, calculate_dilation,
     DayEntry, HabitStats,
 };
@@ -12,36 +12,25 @@ use std::collections::HashMap;
 #[tauri::command]
 fn get_habit_stats_command(
     history: HashMap<String, DayEntry>,
-    year: i32,
-    month: u32,
-    day: u32,
+    today: String,
 ) -> Option<HabitStats> {
-    let today = NaiveDate::from_ymd_opt(year, month, day)?;
-    Some(get_habit_stats(&history, &[], today))
+    let date = NaiveDate::parse_from_str(&today, "%Y-%m-%d").ok()?;
+    Some(get_habit_stats(&history, date))
 }
 
 #[tauri::command]
-fn format_date_command(year: i32, month: u32, day: u32) -> String {
-    match NaiveDate::from_ymd_opt(year, month, day) {
-        Some(date) => format_date(date),
-        None => "Date invalide".to_string(),
-    }
-}
-
-#[tauri::command]
-fn calculate_global_success_rate_command(history: HashMap<String, DayEntry>) -> u32 {
+fn calculate_global_success_rate_command(history: HashMap<String, DayEntry>) -> f64 {
     calculate_global_success_rate(&history)
 }
 
 #[tauri::command]
 fn calculate_current_serie_command(
     history: HashMap<String, DayEntry>,
-    year: i32,
-    month: u32,
-    day: u32,
+    today: String,
 ) -> u32 {
-    match NaiveDate::from_ymd_opt(year, month, day) {
-        Some(today) => calculate_current_serie(&history, today),
+    let date = NaiveDate::parse_from_str(&today, "%Y-%m-%d").ok();
+    match date {
+        Some(d) => calculate_current_serie(&history, d),
         None => 0,
     }
 }
@@ -49,13 +38,12 @@ fn calculate_current_serie_command(
 #[tauri::command]
 fn calculate_momentum_trend_command(
     history: HashMap<String, DayEntry>,
-    year: i32,
-    month: u32,
-    day: u32,
+    today: String,
     days: u32,
 ) -> Vec<i32> {
-    match NaiveDate::from_ymd_opt(year, month, day) {
-        Some(today) => calculate_momentum_trend(&history, today, days),
+    let date = NaiveDate::parse_from_str(&today, "%Y-%m-%d").ok();
+    match date {
+        Some(d) => calculate_momentum_trend(&history, d, days),
         None => vec![],
     }
 }
@@ -66,7 +54,7 @@ fn calculate_points_focus_command(history: HashMap<String, DayEntry>) -> u32 {
 }
 
 #[tauri::command]
-fn calculate_dilation_command(history: HashMap<String, DayEntry>, days: usize) -> u32 {
+fn calculate_dilation_command(history: HashMap<String, DayEntry>, days: usize) -> f64 {
     calculate_dilation(&history, days)
 }
 
@@ -74,7 +62,6 @@ pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             get_habit_stats_command,
-            format_date_command,
             calculate_global_success_rate_command,
             calculate_current_serie_command,
             calculate_momentum_trend_command,

@@ -36,21 +36,13 @@ export const tauriApi = {
   /**
    * Returns a full HabitStats summary for the given history.
    * @param history  Record<dateString, DayEntry>  (same shape as the JS store)
-   * @param year  / month / day  — today's date, used for streak & trend
+   * @param today    ISO date string "YYYY-MM-DD" — used for streak & trend
    */
   getHabitStats: (
     history: Record<string, DayEntry>,
-    year: number,
-    month: number,
-    day: number,
+    today: string,
   ): Promise<HabitStats | null> =>
-    invoke('get_habit_stats_command', { history, year, month, day }),
-
-  /**
-   * Formats a date as "YYYY-MM-DD".
-   */
-  formatDate: (year: number, month: number, day: number): Promise<string> =>
-    invoke('format_date_command', { year, month, day }),
+    invoke('get_habit_stats_command', { history, today }),
 
   /**
    * Returns the global success rate (0–100) for the history.
@@ -62,26 +54,24 @@ export const tauriApi = {
 
   /**
    * Returns the current streak of successful days ending on the given date.
+   * @param today ISO date string "YYYY-MM-DD"
    */
   calculateCurrentSerie: (
     history: Record<string, DayEntry>,
-    year: number,
-    month: number,
-    day: number,
+    today: string,
   ): Promise<number> =>
-    invoke('calculate_current_serie_command', { history, year, month, day }),
+    invoke('calculate_current_serie_command', { history, today }),
 
   /**
    * Returns a trend array of daily success % for the last `days` days.
+   * @param today ISO date string "YYYY-MM-DD"
    */
   calculateMomentumTrend: (
     history: Record<string, DayEntry>,
-    year: number,
-    month: number,
-    day: number,
+    today: string,
     days: number,
   ): Promise<number[]> =>
-    invoke('calculate_momentum_trend_command', { history, year, month, day, days }),
+    invoke('calculate_momentum_trend_command', { history, today, days }),
 
   /**
    * Returns the total count of STABLE items across all history.
