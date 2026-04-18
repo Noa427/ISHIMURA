@@ -4,7 +4,7 @@ import {
     Target, Frown, Meh, Smile, Shield, ChevronLeft, ChevronRight, MessageSquare, Lock, Edit2
 } from 'lucide-react';
 import { isHabitActive } from '../../utils/calculations';
-import { usePomodoro } from '../../contexts/PomodoroContext';
+import { usePomodoro } from '../../hooks/usePomodoro';
 import UncontrolledInput from '../Common/UncontrolledInput';
 
 
@@ -18,8 +18,8 @@ const DailyLogView = ({
     stasisFocus, setStasisFocus, projects, setData,
     editSlot, updateParameter
 }) => {
-    const { status: pomodoroStatus } = usePomodoro();
-    const isStasisActive = pomodoroStatus === 'running';
+    const { state: pomodoroState } = usePomodoro();
+    const isStasisActive = pomodoroState?.status === 'Running';
 
     const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
     const [isDeleteSlotModalOpen, setIsDeleteSlotModalOpen] = useState(false);

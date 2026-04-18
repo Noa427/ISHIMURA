@@ -1,12 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Play, Pause, RotateCcw, Coffee, Zap, Bell, BellOff } from 'lucide-react';
-import { usePomodoro } from '../contexts/PomodoroContext';
+import { usePomodoro } from '../hooks/usePomodoro';
 
 const PomodoroTimer = ({ activeSkin }) => {
-    const {
-        status, type, timeLeft, cyclesCompleted, notificationsEnabled,
-        setNotificationsEnabled, startTimer, pauseTimer, resetTimer
-    } = usePomodoro();
+    const { state: pomodoroState, start: startTimer, pause: pauseTimer, reset: resetTimer } = usePomodoro();
+    const status = pomodoroState?.status?.toLowerCase() ?? 'idle';
+    const type = pomodoroState?.type ?? 'WORK';
+    const timeLeft = pomodoroState?.time_left ?? 25 * 60;
+    const cyclesCompleted = pomodoroState?.cycles_completed ?? 0;
+    const [notificationsEnabled, setNotificationsEnabled] = useState(false);
 
     const formatTime = (seconds) => {
         const mins = Math.floor(seconds / 60);

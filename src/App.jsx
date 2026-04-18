@@ -23,6 +23,7 @@ import WeeklyPactCard from './components/WeeklyPactCard';
 import FeedbackModal from './components/Modals/FeedbackModal';
 import { PomodoroProvider } from './contexts/PomodoroContext';
 import StasisOverlay from './components/StasisOverlay';
+import { migrateFromLocalStorage } from './lib/migrate-localstorage';
 
 
 
@@ -166,6 +167,11 @@ const App = () => {
     useEffect(() => {
         localStorage.setItem('ishimura_v2_data', JSON.stringify(data));
     }, [data]);
+
+    // --- MIGRATE LOCALSTORAGE → SQLITE (one-time) ---
+    useEffect(() => {
+        migrateFromLocalStorage().catch(console.error);
+    }, []);
 
     const { calculateCoreScore, calculateMarkerInfluence, calculateRigHealth, calculateNodeRewards, calculateRigTrend } = useGameMechanics(data);
 

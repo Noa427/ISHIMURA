@@ -2,10 +2,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
     Home, Clock, Layers, Calendar, Book, Activity, Cpu, Shield, Orbit, Zap, Settings, Menu, X, Play, Pause, RotateCcw
 } from 'lucide-react';
-import { usePomodoro } from '../contexts/PomodoroContext';
+import { usePomodoro } from '../hooks/usePomodoro';
 
 const Sidebar = ({ activePage, setActivePage, nodes, activeSkin, totalInstability, todayData, monthlyHealth, rigTrend }) => {
-    const { status, type, timeLeft, startTimer, pauseTimer, resetTimer } = usePomodoro();
+    const { state: pomodoroState, start: startTimer, pause: pauseTimer, reset: resetTimer } = usePomodoro();
+    const status = pomodoroState?.status?.toLowerCase() ?? 'idle';
+    const type = pomodoroState?.type ?? 'WORK';
+    const timeLeft = pomodoroState?.time_left ?? 25 * 60;
     const [isOpen, setIsOpen] = useState(false);
     const navItems = [
         { id: 'accueil', label: 'ACCUEIL', icon: Home },

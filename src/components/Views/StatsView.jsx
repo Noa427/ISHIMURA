@@ -1,29 +1,42 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Activity, Shield, CheckCircle2, XCircle, Zap, Target, Brain, Flame, AlertTriangle, MessageSquare } from 'lucide-react';
-import {
-    calculateGlobalSuccessRate,
-    calculateMomentumTrend,
-    calculateCurrentSerie,
-    calculatePointsFocus,
-    calculateDilation,
-    getHabitStats,
-    formatDate
-} from '../../utils/calculations';
+import { formatDate } from '../../utils/calculations';
+import { tauriApi } from '../../lib/tauri';
 
 const StatsView = ({ data, STATUSES, contratHistory = [], activeSkin, setSelectedFeedback, setSelectedPomodoroDay }) => {
-    // 1. Calculate Stats
-    const globalSuccessRate = calculateGlobalSuccessRate(data.history);
-    const momentumTrend = calculateMomentumTrend(data.history, 30);
-    const currentSerie = calculateCurrentSerie(data.history);
-    const focusPoints = calculatePointsFocus(data.history);
-    const dilationRate = calculateDilation(data.history, 7);
-    const habitStats = getHabitStats(data.history, data.settings.globalParameters || []);
-    const activeProjects = (data.projects || []).filter(p => p.status !== 'archived');
+    // ---------------------------------------------------------------------------
+    // Unified stats fetched from Rust via single invoke()
+    // ---------------------------------------------------------------------------
+    const [stats, setStats] = useState(null);
 
+    useEffect(() => {
+        if (!data?.history || !data?.today) return;
+        const globalParameters = data.settings?.globalParameters || [];
+        tauriApi.getStatsPayload(data.history, data.today, globalParameters)
+            .then(setStats)
+            .catch(console.error);
+    }, [data?.history, data?.today, data?.settings?.globalParameters]);
+
+    // Destructure once available
+    const habitStats    = stats?.habit_stats   ?? null;
+    const paramStats    = stats?.param_stats   ?? [];
+
+    // Convenience aliases matching old variable names
+    const globalSuccessRate = habitStats?.success_rate   ?? 0;
+    const momentumTrend     = habitStats?.momentum_trend ?? [];
+    const currentSerie      = habitStats?.current_serie  ?? 0;
+    const focusPoints       = habitStats?.points_focus   ?? 0;
+    const dilationRate      = habitStats?.dilation_factor ?? 0;
+
+    // ---------------------------------------------------------------------------
+    // UI state
+    // ---------------------------------------------------------------------------
     const [isFeedbackCollapsed, setIsFeedbackCollapsed] = useState(true);
     const [isPomodoroCollapsed, setIsPomodoroCollapsed] = useState(true);
     const [validationRange, setValidationRange] = useState('mois');
     const [moodRange, setMoodRange] = useState('mois');
+
+    const activeProjects = (data.projects || []).filter(p => p.status !== 'archived');
 
     const skinColor = activeSkin === 'cyan' ? 'text-ishimura-cyan' : 'text-ishimura-amber';
     const skinBorder = activeSkin === 'cyan' ? 'border-ishimura-cyan' : 'border-ishimura-amber';
@@ -31,7 +44,9 @@ const StatsView = ({ data, STATUSES, contratHistory = [], activeSkin, setSelecte
     const skinGlow = activeSkin === 'cyan' ? 'glow-cyan' : 'glow-amber';
     const skinShadow = activeSkin === 'cyan' ? 'shadow-neon-cyan' : 'shadow-neon-amber';
 
-    // 0. Calculate Validation History based on Range
+    // ---------------------------------------------------------------------------
+    // Validation history — computed locally (depends on UI range state)
+    // ---------------------------------------------------------------------------
     const getDaysCount = () => {
         if (validationRange === 'semaine') return 7;
         if (validationRange === 'mois') return 30;
@@ -76,7 +91,9 @@ const StatsView = ({ data, STATUSES, contratHistory = [], activeSkin, setSelecte
         unvalidated: 'bg-gray-600 opacity-30'
     };
 
-    // 1. Calculate Mood Stats based on Range
+    // ---------------------------------------------------------------------------
+    // Mood stats — computed locally (depends on UI moodRange state)
+    // ---------------------------------------------------------------------------
     const moodStats = (() => {
         const getMoodDaysCount = () => {
             if (moodRange === 'semaine') return 7;
@@ -128,7 +145,9 @@ const StatsView = ({ data, STATUSES, contratHistory = [], activeSkin, setSelecte
         };
     })();
 
-    // 2. Helper for ASCII Chart
+    // ---------------------------------------------------------------------------
+    // Chart helpers
+    // ---------------------------------------------------------------------------
     const renderMomentumChart = (trend) => {
         const maxVal = 100;
         return (
@@ -151,7 +170,6 @@ const StatsView = ({ data, STATUSES, contratHistory = [], activeSkin, setSelecte
         );
     };
 
-    // 3. Helper for Mood Line Chart (SVG)
     const renderMoodLineChart = (trend, theme) => {
         const width = 1000;
         const height = 150;
@@ -211,6 +229,9 @@ const StatsView = ({ data, STATUSES, contratHistory = [], activeSkin, setSelecte
         );
     };
 
+    // ---------------------------------------------------------------------------
+    // Render
+    // ---------------------------------------------------------------------------
     return (
         <div className="p-4 lg:p-8 space-y-8 animate-in fade-in duration-500">
             {/* Header */}
@@ -458,15 +479,15 @@ const StatsView = ({ data, STATUSES, contratHistory = [], activeSkin, setSelecte
                     </div>
                 </div>
 
-                {/* Habit Analysis */}
+                {/* Habit Analysis — uses param_stats from Rust */}
                 <div className="industrial-border p-6 flex flex-col lg:col-span-3 min-h-[200px]">
                     <div className="flex justify-between items-start mb-6">
                         <div className="text-[10px] font-bold tracking-widest opacity-50 uppercase">ANALYSE_DES_INDICATEURS_SYSTÈME</div>
                         <Activity size={16} className="text-ishimura-amber" />
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {habitStats.slice(0, 6).map((h, i) => (
-                            <div key={i} className="flex items-center justify-between p-3 bg-current/5 border border-current/10">
+                        {paramStats.slice(0, 6).map((h, i) => (
+                            <div key={h.id || i} className="flex items-center justify-between p-3 bg-current/5 border border-current/10">
                                 <div className="flex flex-col">
                                     <span className="text-[10px] font-bold uppercase truncate max-w-[150px]">{h.text}</span>
                                     <span className="text-[8px] opacity-40 uppercase">{h.total} SESSIONS</span>
