@@ -1,11 +1,13 @@
 // src-tauri/src/lib.rs
 pub mod calculations;
+pub mod pomodoro;
 
 use calculations::{
     get_habit_stats, calculate_global_success_rate, calculate_current_serie,
     calculate_momentum_trend, calculate_points_focus, calculate_dilation,
     DayEntry, HabitStats,
 };
+use pomodoro::{PomodoroManager, PomodoroState};
 use chrono::NaiveDate;
 use std::collections::HashMap;
 
@@ -58,8 +60,37 @@ fn calculate_dilation_command(history: HashMap<String, DayEntry>, days: usize) -
     calculate_dilation(&history, days)
 }
 
+#[tauri::command]
+fn get_pomodoro_state(manager: tauri::State<PomodoroManager>) -> PomodoroState {
+    manager.get_state()
+}
+
+#[tauri::command]
+fn start_pomodoro(manager: tauri::State<PomodoroManager>) -> PomodoroState {
+    manager.start();
+    manager.get_state()
+}
+
+#[tauri::command]
+fn pause_pomodoro(manager: tauri::State<PomodoroManager>) -> PomodoroState {
+    manager.pause();
+    manager.get_state()
+}
+
+#[tauri::command]
+fn reset_pomodoro(manager: tauri::State<PomodoroManager>) -> PomodoroState {
+    manager.reset();
+    manager.get_state()
+}
+
+#[tauri::command]
+fn tick_pomodoro(manager: tauri::State<PomodoroManager>) -> PomodoroState {
+    manager.tick()
+}
+
 pub fn run() {
     tauri::Builder::default()
+        .manage(PomodoroManager(std::sync::Mutex::new(PomodoroState::default())))
         .invoke_handler(tauri::generate_handler![
             get_habit_stats_command,
             calculate_global_success_rate_command,
@@ -67,6 +98,11 @@ pub fn run() {
             calculate_momentum_trend_command,
             calculate_points_focus_command,
             calculate_dilation_command,
+            get_pomodoro_state,
+            start_pomodoro,
+            pause_pomodoro,
+            reset_pomodoro,
+            tick_pomodoro,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
