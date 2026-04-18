@@ -28,6 +28,24 @@ export interface HabitStats {
   dilation_factor: number
 }
 
+export interface GlobalParameter {
+  id: string
+  text: string
+}
+
+export interface PerParamStat {
+  id: string
+  text: string
+  total: number
+  stable: number
+  rate: number
+}
+
+export interface StatsPayload {
+  habit_stats: HabitStats
+  param_stats: PerParamStat[]
+}
+
 // ---------------------------------------------------------------------------
 // Tauri command wrappers
 // ---------------------------------------------------------------------------
@@ -89,4 +107,18 @@ export const tauriApi = {
     days: number,
   ): Promise<number> =>
     invoke('calculate_dilation_command', { history, days }),
+
+  /**
+   * Unified stats payload — replaces 6 individual JS calculation calls.
+   * Returns HabitStats summary + per-parameter stats in one invoke().
+   * @param history           Record<dateString, DayEntry>
+   * @param today             ISO date string "YYYY-MM-DD"
+   * @param globalParameters  Array of {id, text} parameter definitions
+   */
+  getStatsPayload: (
+    history: Record<string, DayEntry>,
+    today: string,
+    globalParameters: GlobalParameter[],
+  ): Promise<StatsPayload> =>
+    invoke('get_stats_payload', { history, today, globalParameters }),
 }

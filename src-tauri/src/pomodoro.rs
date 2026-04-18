@@ -35,7 +35,7 @@ impl Default for PomodoroState {
     fn default() -> Self {
         PomodoroState {
             status: PomodoroStatus::Idle,
-            session_type: PomodoroType::WORK,
+            session_type: PomodoroType::Work,
             time_left: 25 * 60,
             cycles_completed: 0,
             work_duration: 25 * 60,
@@ -62,7 +62,7 @@ impl PomodoroManager {
     /// Mirrors JS `pauseTimer`: only allowed during WORK + running.
     pub fn pause(&self) {
         let mut state = self.0.lock().unwrap();
-        if state.session_type != PomodoroType::WORK || state.status != PomodoroStatus::Running {
+        if state.session_type != PomodoroType::Work || state.status != PomodoroStatus::Running {
             return;
         }
         state.status = PomodoroStatus::Paused;
@@ -72,9 +72,9 @@ impl PomodoroManager {
     pub fn reset(&self) {
         let mut state = self.0.lock().unwrap();
         let duration = match state.session_type {
-            PomodoroType::WORK => state.work_duration,
-            PomodoroType::SHORT_BREAK => state.short_break_duration,
-            PomodoroType::LONG_BREAK => state.long_break_duration,
+            PomodoroType::Work => state.work_duration,
+            PomodoroType::ShortBreak => state.short_break_duration,
+            PomodoroType::LongBreak => state.long_break_duration,
         };
         state.status = PomodoroStatus::Idle;
         state.time_left = duration;
@@ -94,18 +94,18 @@ impl PomodoroManager {
         } else {
             // time_left == 0: session complete, transition
             match state.session_type {
-                PomodoroType::WORK => {
+                PomodoroType::Work => {
                     state.cycles_completed += 1;
                     if state.cycles_completed % 4 == 0 {
-                        state.session_type = PomodoroType::LONG_BREAK;
+                        state.session_type = PomodoroType::LongBreak;
                         state.time_left = state.long_break_duration;
                     } else {
-                        state.session_type = PomodoroType::SHORT_BREAK;
+                        state.session_type = PomodoroType::ShortBreak;
                         state.time_left = state.short_break_duration;
                     }
                 }
                 _ => {
-                    state.session_type = PomodoroType::WORK;
+                    state.session_type = PomodoroType::Work;
                     state.time_left = state.work_duration;
                 }
             }
@@ -137,7 +137,7 @@ mod tests {
         mgr.start();
         let state = mgr.get_state();
         assert_eq!(state.status, PomodoroStatus::Running);
-        assert_eq!(state.session_type, PomodoroType::WORK);
+        assert_eq!(state.session_type, PomodoroType::Work);
     }
 
     #[test]
@@ -160,7 +160,7 @@ mod tests {
     fn test_pause_not_allowed_on_break() {
         let mgr = PomodoroManager(Mutex::new(PomodoroState {
             status: PomodoroStatus::Running,
-            session_type: PomodoroType::SHORT_BREAK,
+            session_type: PomodoroType::ShortBreak,
             ..PomodoroState::default()
         }));
         mgr.pause(); // should be ignored
@@ -177,14 +177,14 @@ mod tests {
         let state = mgr.get_state();
         assert_eq!(state.status, PomodoroStatus::Idle);
         assert_eq!(state.time_left, 25 * 60); // restored to WORK duration
-        assert_eq!(state.session_type, PomodoroType::WORK);
+        assert_eq!(state.session_type, PomodoroType::Work);
     }
 
     #[test]
     fn test_tick_decrements() {
         let mgr = PomodoroManager(Mutex::new(PomodoroState {
             status: PomodoroStatus::Running,
-            session_type: PomodoroType::WORK,
+            session_type: PomodoroType::Work,
             time_left: 10,
             ..PomodoroState::default()
         }));
@@ -196,7 +196,7 @@ mod tests {
     fn test_tick_does_nothing_when_paused() {
         let mgr = PomodoroManager(Mutex::new(PomodoroState {
             status: PomodoroStatus::Paused,
-            session_type: PomodoroType::WORK,
+            session_type: PomodoroType::Work,
             time_left: 10,
             ..PomodoroState::default()
         }));
@@ -208,13 +208,13 @@ mod tests {
     fn test_tick_transitions_to_short_break_after_work() {
         let mgr = PomodoroManager(Mutex::new(PomodoroState {
             status: PomodoroStatus::Running,
-            session_type: PomodoroType::WORK,
+            session_type: PomodoroType::Work,
             time_left: 0,
             cycles_completed: 0,
             ..PomodoroState::default()
         }));
         let state = mgr.tick();
-        assert_eq!(state.session_type, PomodoroType::SHORT_BREAK);
+        assert_eq!(state.session_type, PomodoroType::ShortBreak);
         assert_eq!(state.cycles_completed, 1);
         assert_eq!(state.status, PomodoroStatus::Idle);
         assert_eq!(state.time_left, 5 * 60);
@@ -224,13 +224,13 @@ mod tests {
     fn test_tick_transitions_to_long_break_after_4_cycles() {
         let mgr = PomodoroManager(Mutex::new(PomodoroState {
             status: PomodoroStatus::Running,
-            session_type: PomodoroType::WORK,
+            session_type: PomodoroType::Work,
             time_left: 0,
             cycles_completed: 3,
             ..PomodoroState::default()
         }));
         let state = mgr.tick();
-        assert_eq!(state.session_type, PomodoroType::LONG_BREAK);
+        assert_eq!(state.session_type, PomodoroType::LongBreak);
         assert_eq!(state.cycles_completed, 4);
         assert_eq!(state.time_left, 15 * 60);
     }
@@ -239,13 +239,13 @@ mod tests {
     fn test_tick_transitions_from_break_to_work() {
         let mgr = PomodoroManager(Mutex::new(PomodoroState {
             status: PomodoroStatus::Running,
-            session_type: PomodoroType::SHORT_BREAK,
+            session_type: PomodoroType::ShortBreak,
             time_left: 0,
             cycles_completed: 1,
             ..PomodoroState::default()
         }));
         let state = mgr.tick();
-        assert_eq!(state.session_type, PomodoroType::WORK);
+        assert_eq!(state.session_type, PomodoroType::Work);
         assert_eq!(state.time_left, 25 * 60);
         assert_eq!(state.status, PomodoroStatus::Idle);
     }

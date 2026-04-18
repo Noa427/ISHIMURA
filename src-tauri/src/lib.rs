@@ -1,12 +1,15 @@
 // src-tauri/src/lib.rs
 pub mod calculations;
 pub mod pomodoro;
+pub mod stats;
+pub mod persistence;
 
 use calculations::{
     get_habit_stats, calculate_global_success_rate, calculate_current_serie,
     calculate_momentum_trend, calculate_points_focus, calculate_dilation,
     DayEntry, HabitStats,
 };
+use stats::{StatsPayload, GlobalParameter};
 use pomodoro::{PomodoroManager, PomodoroState};
 use chrono::NaiveDate;
 use std::collections::HashMap;
@@ -88,8 +91,19 @@ fn tick_pomodoro(manager: tauri::State<PomodoroManager>) -> PomodoroState {
     manager.tick()
 }
 
+/// Unified stats command — replaces 6 individual JS calculation calls.
+#[tauri::command]
+fn get_stats_payload(
+    history: HashMap<String, DayEntry>,
+    today: String,
+    global_parameters: Vec<GlobalParameter>,
+) -> StatsPayload {
+    stats::build_stats_payload(&history, &today, &global_parameters)
+}
+
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_sql::Builder::new().build())
         .manage(PomodoroManager(std::sync::Mutex::new(PomodoroState::default())))
         .invoke_handler(tauri::generate_handler![
             get_habit_stats_command,
@@ -103,6 +117,7 @@ pub fn run() {
             pause_pomodoro,
             reset_pomodoro,
             tick_pomodoro,
+            get_stats_payload,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
