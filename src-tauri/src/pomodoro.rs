@@ -1,33 +1,49 @@
+//! Manages Pomodoro timer state and transitions in Rust, exposed via Tauri IPC commands.
+//! Timer state is protected by a Mutex to prevent concurrent mutation races during ticks.
+
 use std::sync::Mutex;
 use serde::{Serialize, Deserialize};
 
-/// Mirrors the JS `type` field: 'WORK' | 'SHORT_BREAK' | 'LONG_BREAK'
+/// Phase of a Pomodoro session. Serialized as SCREAMING_SNAKE_CASE to match JS frontend.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum PomodoroType {
+    /// Active focus session (25 min default).
     Work,
+    /// Short rest between work sessions (5 min default).
     ShortBreak,
+    /// Longer rest after every 4 completed work sessions (15 min default).
     LongBreak,
 }
 
-/// Mirrors the JS `status` field: 'idle' | 'running' | 'paused'
+/// Current runtime state of the Pomodoro timer.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub enum PomodoroStatus {
+    /// Timer is idle, awaiting a start command.
     Idle,
+    /// Timer is actively counting down.
     Running,
+    /// Timer is paused during a work session.
     Paused,
 }
 
-/// Serialisable state snapshot returned to the frontend.
+/// Serializable state snapshot returned to the frontend, containing timer duration and progress.
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct PomodoroState {
+    /// Current status: idle, running, or paused.
     pub status: PomodoroStatus,
+    /// Current session phase: work, short break, or long break.
     #[serde(rename = "type")]
     pub session_type: PomodoroType,
+    /// Remaining seconds in the current session.
     pub time_left: u32,
+    /// Total number of work sessions completed so far.
     pub cycles_completed: u32,
+    /// Duration of a work session in seconds.
     pub work_duration: u32,
+    /// Duration of a short break in seconds.
     pub short_break_duration: u32,
+    /// Duration of a long break in seconds.
     pub long_break_duration: u32,
 }
 
@@ -45,11 +61,11 @@ impl Default for PomodoroState {
     }
 }
 
+/// Manages Pomodoro timer state mutations via IPC. Wraps state in a Mutex for thread-safe access.
 pub struct PomodoroManager(pub Mutex<PomodoroState>);
 
 impl PomodoroManager {
-    /// Start or resume the timer.
-    /// Mirrors JS `startTimer`: only starts if not already running.
+    /// Transitions timer from idle to running. No-op if already running.
     pub fn start(&self) {
         let mut state = self.0.lock().unwrap();
         if state.status == PomodoroStatus::Running {
@@ -58,8 +74,7 @@ impl PomodoroManager {
         state.status = PomodoroStatus::Running;
     }
 
-    /// Pause the timer.
-    /// Mirrors JS `pauseTimer`: only allowed during WORK + running.
+    /// Pauses the timer. Only allowed during running work sessions, ignored otherwise.
     pub fn pause(&self) {
         let mut state = self.0.lock().unwrap();
         if state.session_type != PomodoroType::Work || state.status != PomodoroStatus::Running {
@@ -68,7 +83,7 @@ impl PomodoroManager {
         state.status = PomodoroStatus::Paused;
     }
 
-    /// Reset to the beginning of the current session type (mirrors JS `resetTimer`).
+    /// Resets timer to idle state with full duration for the current session type.
     pub fn reset(&self) {
         let mut state = self.0.lock().unwrap();
         let duration = match state.session_type {
@@ -80,8 +95,10 @@ impl PomodoroManager {
         state.time_left = duration;
     }
 
-    /// Advance the timer by one second.
-    /// Mirrors JS `setInterval` tick + `handleTimerEnd` transition logic.
+    /// Advances timer by one second and handles session transitions.
+    /// When a session expires (time_left == 0), auto-transitions to the next phase:
+    /// Work → ShortBreak (or LongBreak after 4 cycles), Break → Work.
+    /// After transition, sets status back to Idle so the UI can decide on auto-start.
     pub fn tick(&self) -> PomodoroState {
         let mut state = self.0.lock().unwrap();
 
@@ -117,6 +134,7 @@ impl PomodoroManager {
         state.clone()
     }
 
+    /// Returns a clone of the current timer state.
     pub fn get_state(&self) -> PomodoroState {
         self.0.lock().unwrap().clone()
     }

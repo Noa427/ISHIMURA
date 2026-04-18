@@ -1,43 +1,45 @@
+//! Aggregates habit and parameter statistics into a unified payload for the StatsView.
+//! Computes success rates, stability counts, and overall performance metrics from daily history.
+
 use crate::calculations::{get_habit_stats, DayEntry, HabitStats};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-// ---------------------------------------------------------------------------
-// Per-parameter (global parameter) stats — mirrors JS getHabitStats output
-// ---------------------------------------------------------------------------
-
+/// A global parameter defined by the user (e.g. Sleep, Exercise, Hydration).
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct GlobalParameter {
+    /// Unique identifier for the parameter.
     pub id: String,
+    /// Display name of the parameter.
     pub text: String,
 }
 
+/// Per-parameter statistics: total occurrences, stable count, and success rate.
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct PerParamStat {
+    /// Unique identifier for the parameter.
     pub id: String,
+    /// Display name of the parameter.
     pub text: String,
+    /// Total times this parameter was tracked.
     pub total: u32,
+    /// Count of times the parameter was marked as STABLE.
     pub stable: u32,
+    /// Percentage of times marked as STABLE (0-100).
     pub rate: u32,
 }
 
-// ---------------------------------------------------------------------------
-// The unified payload returned to StatsView with a single invoke()
-// ---------------------------------------------------------------------------
-
+/// Unified statistics payload combining habit-level and parameter-level metrics.
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct StatsPayload {
-    /// Summary stats: success_rate, current_serie, momentum_trend,
-    /// points_focus, dilation_factor, total_days, completed_days
+    /// Overall habit statistics (success rate, streak, momentum, focus points, dilation).
     pub habit_stats: HabitStats,
-    /// Per-parameter stats, sorted by rate descending (mirrors JS getHabitStats)
+    /// Per-parameter performance stats, sorted by success rate (descending).
     pub param_stats: Vec<PerParamStat>,
 }
 
-// ---------------------------------------------------------------------------
-// build_stats_payload
-// ---------------------------------------------------------------------------
-
+/// Builds a complete stats payload by aggregating history and computing metrics.
+/// Returns both overall habit stats and per-parameter stability rates, sorted by performance.
 pub fn build_stats_payload(
     history: &HashMap<String, DayEntry>,
     today: &str,

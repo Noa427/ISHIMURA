@@ -1,9 +1,7 @@
-// src-tauri/src/persistence.rs
-// SQLite schema migrations for ISHINOMURA
-// The app stores all state as a single `ishimura_v2_data` JSON blob in
-// localStorage, plus several boolean flag keys. We mirror that structure
-// in SQLite so we can phase out localStorage incrementally.
+//! SQLite schema and migrations for persistent app data storage.
+//! Mirrors the current localStorage structure to enable incremental migration from JSON to relational schema.
 
+/// Initial SQLite schema with tables for preferences, app data, habits, projects, weekly pacts, and sessions.
 pub const MIGRATION_001: &str = r#"
 CREATE TABLE IF NOT EXISTS preferences (
     key   TEXT PRIMARY KEY,
