@@ -72,6 +72,7 @@ pub fn get_week_number(date: NaiveDate) -> u32 {
 // Helper: recency factor (mirrors JS getRecencyFactor)
 // ---------------------------------------------------------------------------
 
+#[allow(dead_code)]
 pub(crate) fn get_recency_factor(hours_since_last_update: f64) -> f64 {
     if hours_since_last_update < 48.0 {
         1.0
@@ -88,6 +89,7 @@ pub(crate) fn get_recency_factor(hours_since_last_update: f64) -> f64 {
 // Helper: signal value for a status (mirrors JS getValeurSignal)
 // ---------------------------------------------------------------------------
 
+#[allow(dead_code)]
 pub(crate) fn get_valeur_signal(status_id: &str) -> i32 {
     match status_id {
         "STABLE" => -5,
