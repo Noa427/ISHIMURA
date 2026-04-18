@@ -25,3 +25,6 @@ dist-ssr
 .aider*
 .claude/worktrees/
 release/
+
+# Tauri
+src-tauri/target/
