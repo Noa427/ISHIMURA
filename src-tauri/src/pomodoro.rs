@@ -3,10 +3,11 @@ use serde::{Serialize, Deserialize};
 
 /// Mirrors the JS `type` field: 'WORK' | 'SHORT_BREAK' | 'LONG_BREAK'
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum PomodoroType {
-    WORK,
-    SHORT_BREAK,
-    LONG_BREAK,
+    Work,
+    ShortBreak,
+    LongBreak,
 }
 
 /// Mirrors the JS `status` field: 'idle' | 'running' | 'paused'

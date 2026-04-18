@@ -28,16 +28,16 @@ export function usePomodoro() {
   }, [])
 
   useEffect(() => {
-    refresh()
-
-    // Poll Rust every second via tick_pomodoro.
-    // Rust only decrements when status === Running, so this is safe to call
-    // unconditionally — it mirrors the JS setInterval in PomodoroContext.
-    const interval = setInterval(async () => {
-      setState(await invoke<PomodoroState>('tick_pomodoro'))
-    }, 1000)
-
-    return () => clearInterval(interval)
+    let cancelled = false
+    const schedule = async () => {
+      const s = await invoke<PomodoroState>('tick_pomodoro')
+      if (!cancelled) {
+        setState(s)
+        setTimeout(schedule, 1000)
+      }
+    }
+    refresh().then(() => { if (!cancelled) setTimeout(schedule, 1000) })
+    return () => { cancelled = true }
   }, [refresh])
 
   const start = useCallback(async () => {
