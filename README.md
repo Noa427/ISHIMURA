@@ -90,13 +90,32 @@ ISHIMURA/
 │       └── calculations.js     # Fonctions utilitaires JS (wrappers côté web)
 │
 ├── src-tauri/                  # Backend Rust (Tauri)
-│   └── src/
-│       ├── main.rs             # Point d'entrée Tauri
-│       ├── lib.rs              # Exposition des commandes IPC
-│       ├── calculations.rs     # Métriques : séries, taux de succès, momentum...
-│       ├── pomodoro.rs         # Gestion d'état du timer Pomodoro
-│       ├── stats.rs            # Agrégation des statistiques (payload unifié)
-│       └── persistence.rs      # Accès SQLite
+│   ├── src/
+│   │   ├── main.rs             # Point d'entrée Tauri
+│   │   ├── lib.rs              # Exposition des commandes IPC
+│   │   ├── calculations.rs     # Métriques : séries, taux de succès, momentum...
+│   │   ├── pomodoro.rs         # Gestion d'état du timer Pomodoro
+│   │   ├── stats.rs            # Agrégation des statistiques (payload unifié)
+│   │   └── persistence.rs      # Accès SQLite
+│   │
+│   ├── tests/                  # Tests d'intégration Rust
+│   │   ├── calculations_pipeline.rs
+│   │   ├── persistence_integration.rs
+│   │   └── helpers.rs
+│   │
+│   ├── capabilities/           # Permissions Tauri (ACL)
+│   │   └── default.json
+│   └── tauri.conf.json         # Configuration Tauri
+│
+├── deploy/                     # Fichiers de déploiement par plateforme
+│   └── linux/
+│       ├── shell.nix           # Environnement Nix reproductible
+│       └── ishinomura.desktop  # Entrée desktop freedesktop.org
+│
+├── docs/                       # Documentation technique
+│   ├── deployment.md
+│   ├── plans/                  # Plans d'implémentation
+│   └── specs/                  # Spécifications fonctionnelles
 │
 ├── public/                     # Assets statiques (icônes PWA...)
 ├── dist/                       # Build frontend (généré)
@@ -104,6 +123,7 @@ ISHIMURA/
 ├── index.html                  # Shell HTML
 ├── vite.config.js              # Config Vite (modes web & Tauri)
 ├── tailwind.config.js          # Thème Tailwind (couleurs HUD)
+├── CHANGELOG.md
 └── package.json
 ```
 
