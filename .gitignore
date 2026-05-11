@@ -28,3 +28,6 @@ release/
 
 # Tauri
 src-tauri/target/
+
+# Tooling outputs
+graphify-out/
